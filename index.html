@@ -1557,10 +1557,10 @@ function prepAfterStart(i){setTimeout(function(){var r=RUNMAP[MC[i]];if(PREP[MC[
 var MCSNZ={};try{MCSNZ=JSON.parse(localStorage.getItem("mcSnz")||"{}")||{}}catch(e){MCSNZ={}}
 function mcPend(){var out=[];for(var i=0;i<MC.length;i++)mcNow(i).forEach(function(x){if(!(x.c.acks||{})[x.k])out.push(x)});return out}
 function mcPopPaint(){var ps=mcPend(),now=Date.now();
- var bn=$("mcbn");if(!bn){bn=document.createElement("a");bn.id="mcbn";bn.className="mcbn";bn.hidden=true;document.body.appendChild(bn)}
+ var bn=$("mcbn");if(!bn){bn=document.createElement("a");bn.id="mcbn";bn.className="mcbn";bn.style.display="none";document.body.appendChild(bn)}
  var ms=[];ps.forEach(function(x){if(ms.indexOf(x.i)<0)ms.push(x.i)});ms.sort();
  var t=ps.length?"⚠ "+ms.map(function(i){return MC[i]+"호기"}).join("·")+" 부자재 변경 제품 생산 중 · 확인 필요 (눌러서 보기)":"";
- if(bn.dataset.t!==t){bn.dataset.t=t;bn.textContent=t;bn.hidden=!t;bn.href=ms.length?"#mc-"+MC[ms[0]].toLowerCase():"#matc";document.body.classList.toggle("mcbnon",!!t)}
+ if(bn.dataset.t!==t){bn.dataset.t=t;bn.textContent=t;bn.hidden=!t;bn.style.display=t?"block":"none";bn.href=ms.length?"#mc-"+MC[ms[0]].toLowerCase():"#matc";document.body.classList.toggle("mcbnon",!!t)}
  var show=ps.filter(function(x){return!(MCSNZ[x.c._id+"|"+x.k]>now)}),pk=show.map(function(x){return x.c._id+"|"+x.k}).join(","),pp=$("mcpop");
  if(!show.length){if(pp)pp.remove();return}
  if(pp&&pp.dataset.k===pk)return;
