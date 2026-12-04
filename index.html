@@ -1192,7 +1192,7 @@ var LPC={
 };
 var PCH_SEED=[{"id":"0wzz7ij2sw6pfu03zr2e","d":{"date":"2026-11-02","eq":"A3/Speed","mc":"B호기","name":"Timing Belt","no":"90600-2816","note":"F.F Swing Frame_끊어짐 교체","qty":1,"ts":1793765787568,"who":"박재현"}},{"id":"4ut3yluso830dgzvdn25","d":{"date":"2026-11-03","eq":"A3/Speed","mc":"B호기","name":"Plate","no":"2898561-0000","note":"F.F Swing Frame-노후화 교체","qty":4,"ts":1793765461978,"who":"박재현"}},{"id":"bmc3kdv1okee2mmb8cxk","d":{"date":"2026-11-03","eq":"A3/Speed","mc":"B호기","name":"Radial Seal","no":"90091-0148","note":"F.F Swing Frame_교체","qty":2,"ts":1793765634608,"who":"박재현"}},{"id":"d32hhvzuxxvlk9f5g8wl","d":{"date":"2026-11-04","eq":"CBP","mc":"D호기","name":"Timing Belt","no":"90600-5695","note":"벨트 노후화로 교체","qty":1,"ts":1793765117818,"who":"박재현"}},{"id":"k6l5bfjsryd09ipupdy2","d":{"date":"2026-11-03","eq":"A3/Speed","mc":"B호기","name":"Ball Bearing","no":"351877-6005","note":"F.F Swing Frame_교체","qty":2,"ts":1793765549392,"who":"박재현"}},{"id":"ppq1d5f2dcgi7hh5ys66","d":{"date":"2026-11-04","eq":"CBP","mc":"D호기","name":"Ball Bearing","no":"90603-3539","note":"","qty":8,"ts":1793765173198,"who":"박재현"}},{"id":"reeax2it0s8g90kgcof5","d":{"date":"2026-11-04","eq":"CBP","mc":"D호기","name":"Ring,EPDM","no":"90459-0224","note":"노후화 교체","qty":8,"ts":1793765213216,"who":"박재현"}},{"id":"vzcxz8fpkl8o6efetc12","d":{"date":"2026-11-03","eq":"A3/Speed","mc":"B호기","name":"Shaft","no":"2738152-0000","note":"F.F Swing Frame_교체","qty":1,"ts":1793765690162,"who":"박재현"}},{"id":"w79nfjdx2yhce7wbw1sp","d":{"date":"2026-11-05","eq":"CFA1724-37","mc":"E호기","name":"Swivel Coupling Rod Gasket","no":"870123457","note":"Swivel Coupling 온도저하(스팀 멸균 시 스팀누출 발생)","qty":12,"ts":1793848690425,"who":"박재현"}}];
 function pchMissing(){var h={};LPD.pchg.forEach(function(x){h[x._id]=1});return PCH_SEED.filter(function(z){return!h[z.id]})}
-function stkNow(no){if(!no)return null;var id=stkId(no),r=stkRows().filter(function(z){return z.id===id})[0];return r?r:null}
+function stkNow(no){if(!no)return null;var id=stkId(no),R=stkRows(),r=R.filter(function(z){return z.id===id})[0];if(!r){var a=stkAlias()[id];if(a)r=R.filter(function(z){return z.id===a})[0]}return r?r:null}
 function stkTxt(no){var r=stkNow(no);if(!r)return no?'<span class="note">재고 목록에 없음</span>':'-';var q=r.qty===0||r.qty==="0";return'<b'+(q?' style="color:var(--bad,#c0392b)"':'')+'>'+esc(r.qty===""?"-":r.qty)+'</b>'+(r.used?' <span class="note">(중고 '+esc(r.used)+')</span>':'')}
 /* 교체 주기: 부품 교체 내역에서 같은 호기·부품번호(없으면 부품명)의 가장 최근 교체를 찾아 그때 누적 가동시간을 씀 */
 function pcycNorm(s){return String(s||"").toLowerCase().replace(/[^0-9a-z\uac00-\ud7a3]/g,"")}
@@ -1226,7 +1226,7 @@ function lpWire(k){
  if(k==="pchg"&&$("lpd1")){var dd=function(){LPDF=$("lpd1").value;LPDT=$("lpd2").value;lpFill()},sd=function(a,b){$("lpd1").value=a;$("lpd2").value=b;dd()};$("lpd1").onchange=dd;$("lpd2").onchange=dd;
   $("lpdm").onclick=function(){var n=new Date(),y=n.getFullYear(),m=("0"+(n.getMonth()+1)).slice(-2);sd(y+"-"+m+"-01",dkey(Date.now()))};
   $("lpd30").onclick=function(){sd(dkey(Date.now()-29*86400000),dkey(Date.now()))};$("lpdall").onclick=function(){sd("","")}}
- if(k==="pchg"&&$("lpi4")){var sh=function(){var v=$("lpi4").value.trim(),r=stkNow(v),e=$("lpsh");if(!e)return;e.innerHTML=v?(r?'현재 재고: <b>'+esc(r.qty===""?"-":r.qty)+'</b>개 · '+esc(r.desc||"")+(r.loc?' · 위치 '+esc(r.loc):''):'재고 목록에 없는 부품번호입니다 (차감되지 않음).'):''};$("lpi4").oninput=sh}
+ if(k==="pchg"&&$("lpi4")){var sh=function(){var v=$("lpi4").value.trim(),r=stkNow(v),e=$("lpsh");if(!e)return;e.innerHTML=v?(r?(stkId(r.no)!==stkId(v)?'변경 전 번호 <b>'+esc(r.no)+'</b> 재고에서 차감 · ':'')+'현재 재고: <b>'+esc(r.qty===""?"-":r.qty)+'</b>개 · '+esc(r.desc||"")+(r.loc?' · 위치 '+esc(r.loc):''):'재고 목록에 없는 부품번호입니다 (차감되지 않음).'):''};$("lpi4").oninput=sh}
  var f=$("lpf");if(f)f.onchange=function(){LPF=this.value;lpFill()};var xb=$("lpx");if(xb){xb.onclick=function(){lpXlsx(k)};if(DL)xb.style.display="inline-flex"}var f2=$("lpf2");if(f2)f2.onchange=function(){LPE=this.value;lpFill()};
  var m=$("lpmsg");
  if($("mladd"))$("mladd").onclick=async function(){var mi=MC.indexOf($("mlm").value),fr=$("mlf").value,t=$("mlt").value||fr,n=$("mln").value.trim().slice(0,60);if(!fr){m.textContent="시작일을 입력하세요.";return}if(t<fr){m.textContent="종료일이 시작일보다 빠릅니다.";return}
@@ -1267,7 +1267,11 @@ var PSEED=[["1021090-0000","Chain","CBP-32","CBP","",7,"공무 제작","","",0,"
 var PST={},STQ="",STG="all",STZ="all",STP=0,STN=100,STGR=["A3 (Flex/Speed)","E3SH","CBP","TS","SA","CAP","Helix","ACHX","핫멜트·노즐","공용·공구","기타","미분류","SIG·공용","SIG·A호기","SIG·E호기"];
 function stkId(no){return String(no).replace(/[^A-Za-z0-9_\-.]/g,"_").slice(0,200)}
 var STK_FROM=1793922547653;
-function stkUsed(){var m={};((LPD&&LPD.pchg)||[]).forEach(function(c){if(!c.no||!(+c.qty>0))return;var id=stkId(c.no);(m[id]=m[id]||[]).push({q:+c.qty,ts:c.ts||0,d:c.date||""})});return m}
+/* 변경 번호: 재고 목록의 '변경 번호'로 입력해도 원래 번호의 재고에서 차감 */
+function stkAlias(){var m={},own={};PSEED.forEach(function(r){own[stkId(r[0])]=1});Object.keys(PST).forEach(function(id){if(PST[id]&&PST[id].added)own[id]=1});
+ function add(nw,id){String(nw==null?"":nw).split(/[,\/;\s]+/).forEach(function(n){if(!n||n==="-")return;var k=stkId(n);if(!own[k]&&!m[k])m[k]=id})}
+ PSEED.forEach(function(r){var id=stkId(r[0]),o=PST[id]||{};add(o.nw!=null?o.nw:r[8],id)});Object.keys(PST).forEach(function(id){var o=PST[id];if(o&&o.added)add(o.nw,id)});return m}
+function stkUsed(){var m={},A=stkAlias();((LPD&&LPD.pchg)||[]).forEach(function(c){if(!c.no||!(+c.qty>0))return;var id=stkId(c.no);if(A[id])id=A[id];(m[id]=m[id]||[]).push({q:+c.qty,ts:c.ts||0,d:c.date||""})});return m}
 function stkEff(o,id,base,U){if(base===""||base==null||isNaN(+base))return{q:base,d:0};var cut=(o&&o.qts)||0,d=0;(U[id]||[]).forEach(function(x){if(x.d>="2026-11-02"&&x.ts>=cut)d+=x.q});return{q:Math.max(0,+base-d),d:d}}
 function stkRows(){
  var out=[],seen={},U=stkUsed();
