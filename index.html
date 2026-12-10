@@ -1303,10 +1303,10 @@ function stkWire(){
  $("stz").onchange=function(){STZ=this.value;STP=0;stkFill()};
  var xb=$("stx");if(xb){xb.onclick=stkXlsx;if(DL)xb.style.display="inline-flex"}
  var ad=$("stadd");if(ad)ad.onclick=function(){
-  editBox("부품 추가",[{l:"부품번호"},{l:"설명"},{l:"설비",opts:["","A3/Flex","A3/Speed","E3SH","CBP","TS","SA","CAP","Helix","ACHX","공용","기타"]},{l:"부품 위치"},{l:"재고 수량",t:"number"},{l:"교체주기(시간)"},{l:"메모"}],async function(v){
+  editBox("부품 추가",[{l:"부품번호"},{l:"설명"},{l:"설비",opts:["","A3/Flex","A3/Speed","E3SH","CBP","TS","SA","CAP","Helix","ACHX","공용","기타"]},{l:"부품 위치"},{l:"재고 수량",t:"number"},{l:"교체주기(시간)"},{l:"변경 부품번호 (바뀐 새 번호, 여러 개면 쉼표로)"},{l:"메모"}],async function(v){
    if(!v[0])return"부품번호를 입력하세요.";var id=stkId(v[0]);if(PST[id]||PSEED.some(function(r){return stkId(r[0])===id}))return"이미 있는 부품번호입니다. 검색해서 수정하세요.";
    var g=v[2]?(v[2].indexOf("A3")===0?"A3 (Flex/Speed)":v[2]==="공용"?"공용·공구":v[2]):"미분류";
-   try{await RDB.doc("part_stock/"+id).set({added:1,no:v[0].slice(0,40),desc:v[1].slice(0,80),eq:v[2],g:g,loc:v[3].slice(0,60),qty:v[4]===""?"":+v[4],cyc:v[5].slice(0,20),note:v[6].slice(0,120),ts:Date.now()})}catch(e){return"저장하지 못했습니다."}})};
+   try{await RDB.doc("part_stock/"+id).set({added:1,no:v[0].slice(0,40),desc:v[1].slice(0,80),eq:v[2],g:g,loc:v[3].slice(0,60),qty:v[4]===""?"":+v[4],cyc:v[5].slice(0,20),nw:v[6].slice(0,80),note:v[7].slice(0,120),ts:Date.now()})}catch(e){return"저장하지 못했습니다."}})};
  stkFill()}
 async function stkXlsx(){
  var a=stkFiltered(),m=$("stmsg");if(!DL||!a.length){if(m)m.textContent="내보낼 부품이 없습니다.";return}
@@ -1315,9 +1315,9 @@ async function stkXlsx(){
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-ste],[data-std]");if(!t||!RDB||RRO)return;
  if(t.hasAttribute("data-std")){if(!t.dataset.sure){t.dataset.sure=1;t.textContent="확인";return}return RDB.doc("part_stock/"+t.getAttribute("data-std")).delete().catch(function(){})}
  var id=t.getAttribute("data-ste"),r=stkRows().filter(function(x){return x.id===id})[0];if(!r)return;
- editBox("부품 재고 수정 · "+r.no,[{l:"재고 수량 (교체 내역 반영된 현재 수량)",t:"number",v:r.qty},{l:"중고 부품 수량",v:r.used},{l:"메모",v:r.note}],async function(v){
+ editBox("부품 재고 수정 · "+r.no,[{l:"재고 수량 (교체 내역 반영된 현재 수량)",t:"number",v:r.qty},{l:"중고 부품 수량",v:r.used},{l:"메모",v:r.note},{l:"변경 부품번호 (바뀐 새 번호, 여러 개면 쉼표로)",v:r.nw==null||r.nw==="-"?"":r.nw}],async function(v){
   if(v[0]!==""&&!(+v[0]>=0))return"재고 수량을 숫자로 입력하세요.";
-  var n=Object.assign({},PST[id]||{});n.no=r.no;if(String(v[0])!==String(r.qty)){n.qty=v[0]===""?"":+v[0];n.qts=Date.now()}n.used=v[1]===""?"":(isNaN(+v[1])?v[1].slice(0,20):+v[1]);n.note=v[2].slice(0,120);n.ts=Date.now();
+  var n=Object.assign({},PST[id]||{});n.no=r.no;if(String(v[0])!==String(r.qty)){n.qty=v[0]===""?"":+v[0];n.qts=Date.now()}n.used=v[1]===""?"":(isNaN(+v[1])?v[1].slice(0,20):+v[1]);n.note=v[2].slice(0,120);if(v[3]!==String(r.nw==null||r.nw==="-"?"":r.nw))n.nw=v[3].slice(0,80);n.ts=Date.now();
   try{await RDB.doc("part_stock/"+id).set(n)}catch(er){return"저장하지 못했습니다."}})});
 /* ==== 용량 관리 (부문포털 자료 · 읽기만 함) : GitHub 포털에서만 보임. 토큰 없이 공개된 읽기 전용 자료(이름은 부문포털이 가려서 보냄). 2026-11-25 개정 안내 + 11-26 화면 수정 요청 기준 ==== */
 var VO={tab:"day",day:"",mon:"",f:"",t:"",q:"",ql:"",open:"",seq:0,cache:{}},VOURL="https://vogcnzfxntaorxnkpznl.supabase.co/functions/v1/volume-feed",VOMIN="2021-11-01";
