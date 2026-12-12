@@ -619,6 +619,7 @@
     set:function(d){return r.set(enc(d)).then(function(x){pubSoon(p);return x})},
     update:function(d){return r.get().then(function(s){return r.set(enc(Object.assign({},s.exists?dec(s):{},d)))}).then(function(x){pubSoon(p);return x})},
     delete:function(){return r.delete().then(function(x){pubSoon(p);return x})},
+    fresh:function(){return r.get({source:"server"}).then(function(s){return s.exists?dec(s):null})},
     onSnapshot:function(cb,er){return r.onSnapshot(function(s){cb(wrap(s))},er)}}}
    /* 읽기 절약: 아래 컬렉션은 최근 60일 안에 저장된 문서만 불러옴. 오래된 기간을 고르면 window.__fbAll()로 전체를 불러옴 */
    var RECENT={stops_log:1,speed_log:1,gift_events:1,daily_reports:1,crew:1,work_reports:1},FROM=Date.now()-60*86400000,LIVE=[];
@@ -632,6 +633,7 @@
      if(base||!RECENT[c]||window.__fbAllDone)return r.onSnapshot(function(q){cb(qsnap(q))},er);
      var e={r:r,cb:cb,er:er};e.un=r.where("ts",">=",FROM).onSnapshot(function(q){if(!window.__fbAllDone||e.full)cb(qsnap(q))},er);
      LIVE.push(e);return function(){try{e.un()}catch(x){}}}}}
+   var HIDT=0;document.addEventListener("visibilitychange",function(){if(document.hidden)HIDT=Date.now();else if(HIDT&&Date.now()-HIDT>30*60000){location.reload()}}); /* 30분 넘게 다른 화면·꺼진 화면이었다가 돌아오면 새로 불러옴 */
    var db={doc:dref,collection:function(c){var r=fs.collection(c),q=query(c,r);
     q.doc=function(id){return dref(c+"/"+id)};
     q.add=function(d){return r.add(enc(d)).then(function(x){pubSoon(c+"/"+x.id);return Object.assign(dref(c+"/"+x.id),{id:x.id})})};
@@ -1693,7 +1695,7 @@ function edSub(){if(!RDB)return;try{if(EDUN)EDUN()}catch(e){}EDUN=RDB.collection
 /* GitHub 버전은 정지·속도 조정 등을 최근 60일만 불러옴. 더 오래된 기간을 고르면 전체를 불러옴 */
 function needOld(ymd){if(!ymd||!window.__fbAll||!window.__fbFrom||window.__fbAllDone)return;if(ymd<runYmd(window.__fbFrom))window.__fbAll()}
 function who(x){return""}
-function rNet(r,t){var st=0;(r.stops||[]).forEach(function(s){var a=s[0],b=s[1]==null?t:s[1];if(a<t)st+=Math.min(b,t)-a});return{net:Math.max(0,t-r.start-st),stop:st}}
+function rNet(r,t){var st=0;(r.stops||[]).forEach(function(s){var a=Math.max(s[0],r.start||0),b=s[1]==null?t:s[1];b=Math.min(b,t);if(a<t&&b>a)st+=b-a});return{net:Math.max(0,t-r.start-st),stop:st}}
 function rCalc(r,now){
  var n=rNet(r,now),pace=Math.min(r.plan,r.rate*n.net/3600000),p=pace,ar=r.rate,has=false;
  if(r.adj){var na=rNet(r,r.adj.at).net;if(na>=600000){ar=r.adj.q/(na/3600000);has=true}p=r.adj.q+ar*Math.max(0,n.net-na)/3600000}
@@ -1785,7 +1787,7 @@ function editBox(title,fields,save){
  $("esav").onclick=async function(){var vals=fields.map(function(f,i){return $("ef"+i).value.trim()});var er=await save(vals);if(er){$("emsg").textContent=er;return}close()};
  var f0=$("ef0");if(f0)f0.focus();
 }
-function fixRunStops(mi,oa,ob,na,nb){var r=RUNMAP[MC[mi]];if(!r||!r.stops)return Promise.resolve();var c=JSON.parse(JSON.stringify(r)),k=c.stops.findIndex(function(x){return x[0]===oa&&x[1]===ob});if(k<0)return Promise.resolve();if(na==null)c.stops.splice(k,1);else c.stops[k]=[na,nb];return RDB.doc("run_cur/"+MC[mi]).set(c)}
+function fixRunStops(mi,oa,ob,na,nb){var r=RUNMAP[MC[mi]];if(!r||!r.stops)return Promise.resolve();var c=JSON.parse(JSON.stringify(r)),k=c.stops.findIndex(function(x){return x[0]===oa&&x[1]===ob});if(k<0)return Promise.resolve();if(na==null)c.stops.splice(k,1);else c.stops[k]=[na,nb];return runStaleChk(MC[mi],r.start).then(function(z){if(!z)return RDB.doc("run_cur/"+MC[mi]).set(runClean(c))})}
 /* 끝난 생산의 정지 시간(stopMin)을 정지 기록 변경에 맞춰 고침. bef = 바뀌기 전 정지 목록, oldId = 빼야 할 기록, a~b = 새로 넣은 구간(없으면 null) */
 function unionMin(list,lo,hi){var v=list.map(function(x){return[Math.max(x.sMs,lo),Math.min(x.eMs,hi)]}).filter(function(p){return p[1]>p[0]}).sort(function(p,q){return p[0]-q[0]}),t=0,ce=-1;v.forEach(function(p){var s=Math.max(p[0],ce);if(p[1]>s){t+=p[1]-s;ce=p[1]}});return t/60000}
 async function doneDelta(mi,bef,oldId,a,b){
@@ -1799,7 +1801,7 @@ function editRun(){
  editBox("진행 중인 생산 수정",[{l:"제품",v:RUN.item||"",list:"rpl"},{l:"생산 시작",t:"datetime-local",v:localIn(RUN.start)},{l:"계획량",t:"number",v:RUN.plan},{l:"시간당 속도",t:"number",v:RUN.rate},{l:"특이사항",v:RUN.note||""}].concat(NITRO.indexOf(CM)>=0?[{l:"질소충진 레시피",opts:RCP,v:RUN.recipe||""}]:[]).concat(GFT.indexOf(CM)>=0?[{l:"선물포장 타입",opts:[""].concat(GTYM[CM]),v:RUN.gtype||""}]:[]),async function(v){
   var st=new Date(v[1]).getTime(),q=+v[2],r=+v[3];if(!isFinite(st)||!(q>0)||!(r>0))return"시작 시각, 계획량, 속도를 확인하세요.";
   var c=JSON.parse(JSON.stringify(RUN));c.item=v[0].slice(0,80);c.start=st;c.plan=Math.round(q);c.rate=Math.round(r);c.note=(v[4]||"").slice(0,200);if(NITRO.indexOf(CM)>=0)c.recipe=v[5];if(GFT.indexOf(CM)>=0)c.gtype=v[v.length-1];
-  try{await RDB.doc("run_cur/"+MC[CM]).set(c)}catch(e){return"저장하지 못했습니다."}
+  try{if(await runStaleChk(MC[CM],RUN.start))return;await RDB.doc("run_cur/"+MC[CM]).set(runClean(c))}catch(e){return"저장하지 못했습니다."}
  });
 }
 function editDone(id){
@@ -1823,7 +1825,12 @@ function editStop(id){
  });
 }
 function rItems(){var o={};PR.forEach(function(r){if(r.m===CM)o[D.I[r.i]]=(o[D.I[r.i]]||0)+1});return Object.keys(o).sort(function(a,b){return o[b]-o[a]}).slice(0,60)}
-async function rSave(obj){if(!RDB||RBUSY)return;RBUSY=true;try{await RDB.doc("run_cur/"+MC[CM]).set(obj)}catch(e){if($("rmsg"))$("rmsg").textContent="저장하지 못했습니다. 쓰기 권한을 확인하세요."}RBUSY=false}
+/* 오래된 화면 막기: 저장 직전에 서버의 진행 중 생산과 이 화면이 같은 생산인지 확인하고, 다르면 저장하지 않고 새로 불러옴 */
+function runStaleChk(X,memStart){var d=RDB&&RDB.doc("run_cur/"+X);if(!d||typeof d.fresh!=="function")return Promise.resolve(false);
+ return d.fresh().then(function(s){var a=s&&s.start||null,b=memStart||null;if(a===b)return false;
+  alert("이 화면은 최신 상태가 아닙니다.\n다른 기기에서 "+X+"호기 생산 기록이 바뀌었습니다 (지금 저장된 생산: "+(s&&s.item?s.item:"없음")+").\n\n덮어쓰지 않도록 저장하지 않았습니다. 화면을 새로 불러온 뒤 다시 입력해 주세요.");location.reload();return true},function(){return false})}
+function runClean(o){if(o&&o.start&&o.stops)o.stops=o.stops.filter(function(s){return s[1]==null||s[1]>o.start});return o}
+async function rSave(obj){if(!RDB||RBUSY)return;RBUSY=true;try{if(await runStaleChk(MC[CM],RUN&&RUN.start)){RBUSY=false;return}await RDB.doc("run_cur/"+MC[CM]).set(runClean(obj))}catch(e){if($("rmsg"))$("rmsg").textContent="저장하지 못했습니다. 쓰기 권한을 확인하세요."}RBUSY=false}
 function rBtns(x){return who(x)+(RRO?"":'<button data-redit="'+esc(x._id)+'">수정</button> <button data-rdel="'+esc(x._id)+'">삭제</button>')}
 function rHist(){
  if(!RUNS.length)return"";
@@ -1916,9 +1923,9 @@ function runPaint(){
    '<div class="bar" style="margin:12px 0 0"><label style="flex:1;min-width:240px">특이사항 <input id="rnote" placeholder="예: Tank에 유액 채우고 생산 / 원료 교체 / 설비 이상 등" style="width:100%;max-width:520px"></label><button id="rnsv">특이사항 저장</button></div><div class="rbtn"><button id="rst"></button><label class="note">실적 보정 / 최종 생산량 <input type="number" id="ra" placeholder="카운터 값" style="width:130px"></label><button id="rap">적용</button><label class="note">종료 시각 <input type="datetime-local" id="rfe" title="비우면 지금 시각"></label><button id="redit">수정</button><button id="rfin" class="pri">생산 종료</button><button id="rcan">취소</button></div><div id="rmsg" class="note" style="margin-top:6px"></div>'+rHist();
    $("rst").onclick=function(){if(RRO)return;(OPEN||(RUN&&(RUN.stops||[]).some(function(x){return x[1]==null})))?liveEnd():liveStart()};
    $("rap").onclick=function(){if(RRO)return;var v=+$("ra").value;if($("ra").value===""||!(v>=0))return;var r=JSON.parse(JSON.stringify(RUN));var ad={q:Math.round(v),at:Date.now()};r.adj=ad;r.adjs=(r.adjs||[]).concat([ad]).slice(-24);rSave(r)};
-   $("rfin").onclick=async function(){if(!RDB||RRO)return;var t=Date.now(),ev=$("rfe").value?new Date($("rfe").value).getTime():0;if(ev){if(ev<=RUN.start){$("rmsg").textContent="종료 시각이 시작 시각보다 늦어야 합니다.";return}t=ev}var cc=rCalc(RUN,t),fv=parseFloat($("ra").value),fin=fv>=0?fv:cc.p;try{await RDB.doc("runs_log/"+MC[CM]+"_"+t).set({mi:CM,item:RUN.item||"",note:($("rnote")?$("rnote").value.trim():RUN.note||"").slice(0,200),recipe:RUN.recipe||"",gtype:RUN.gtype||"",start:RUN.start,end:t,plan:RUN.plan,rate:RUN.rate,produced:Math.round(fin),actual:fv>=0,stopMin:Math.round(cc.stop/60000)});await RDB.doc("run_cur/"+MC[CM]).delete()}catch(e){$("rmsg").textContent="저장하지 못했습니다."}};
+   $("rfin").onclick=async function(){if(!RDB||RRO)return;if(await runStaleChk(MC[CM],RUN&&RUN.start))return;var t=Date.now(),ev=$("rfe").value?new Date($("rfe").value).getTime():0;if(ev){if(ev<=RUN.start){$("rmsg").textContent="종료 시각이 시작 시각보다 늦어야 합니다.";return}t=ev}var cc=rCalc(RUN,t),fv=parseFloat($("ra").value),fin=fv>=0?fv:cc.p;try{await RDB.doc("runs_log/"+MC[CM]+"_"+t).set({mi:CM,item:RUN.item||"",note:($("rnote")?$("rnote").value.trim():RUN.note||"").slice(0,200),recipe:RUN.recipe||"",gtype:RUN.gtype||"",start:RUN.start,end:t,plan:RUN.plan,rate:RUN.rate,produced:Math.round(fin),actual:fv>=0,stopMin:Math.round(cc.stop/60000)});await RDB.doc("run_cur/"+MC[CM]).delete()}catch(e){$("rmsg").textContent="저장하지 못했습니다."}};
    $("redit").onclick=editRun;$("rnote").value=RUN.note||"";$("rnsv").onclick=function(){if(RRO)return;var r=JSON.parse(JSON.stringify(RUN));r.note=$("rnote").value.trim().slice(0,200);rSave(r).then(function(){$("rmsg").textContent="특이사항을 저장했습니다."})};
-   $("rcan").onclick=async function(){if(!RDB||RRO)return;if(!this.dataset.sure){this.dataset.sure=1;this.textContent="한 번 더 누르면 취소";return}try{await RDB.doc("run_cur/"+MC[CM]).delete()}catch(e){}};
+   $("rcan").onclick=async function(){if(!RDB||RRO)return;if(!this.dataset.sure){this.dataset.sure=1;this.textContent="한 번 더 누르면 취소";return}try{if(await runStaleChk(MC[CM],RUN&&RUN.start))return;await RDB.doc("run_cur/"+MC[CM]).delete()}catch(e){}};
   }}
  if(mode==="run"){
   $("rhd").innerHTML='<b>'+esc(RUN.item||"제품 미입력")+'</b>'+(RUN.recipe?' <span class="badge" style="background:var(--accent)">'+esc(RUN.recipe)+'</span>':'')+' <span class="note">· 시작 '+clock(RUN.start)+' · 계획 '+fmt(RUN.plan)+' · 시간당 '+fmt(RUN.rate)+'</span> '+(c.stopped?'<span class="badge stop">정지 중</span>':c.done?'<span class="badge">계획 도달</span>':'<span class="badge">생산 중</span>');
@@ -2548,7 +2555,7 @@ async function cardAdj(i){var X=MC[i],inp=document.querySelector('[data-adj="'+i
  var v=+inp.value;if(inp.value===""||!(v>=0)){if(m)m.textContent="카운터 값을 넣으세요.";return}
  var cur=RUNMAP[X];if(!cur||!cur.start){if(m)m.textContent="생산 중이 아닙니다.";return}
  var r=JSON.parse(JSON.stringify(cur));delete r._mi;var ad={q:Math.round(v),at:Date.now()};r.adj=ad;r.adjs=(r.adjs||[]).concat([ad]).slice(-24);
- try{await RDB.doc("run_cur/"+X).set(r);inp.value="";if(m)m.textContent=hm(ad.at)+" 저장됨"}catch(e){if(m)m.textContent="저장하지 못했습니다."}}
+ try{if(await runStaleChk(X,cur.start))return;await RDB.doc("run_cur/"+X).set(runClean(r));inp.value="";if(m)m.textContent=hm(ad.at)+" 저장됨"}catch(e){if(m)m.textContent="저장하지 못했습니다."}}
 document.addEventListener("click",function(e){var t=e.target;if(!t||!t.closest)return;var box=t.closest(".ladj");if(!box)return;e.preventDefault();e.stopPropagation();
  if(t.dataset&&t.dataset.adjsv!=null)cardAdj(+t.dataset.adjsv);else if(t.tagName==="INPUT")t.focus()},true);
 document.addEventListener("keydown",function(e){var t=e.target;if(e.key==="Enter"&&t&&t.dataset&&t.dataset.adj!=null){e.preventDefault();cardAdj(+t.dataset.adj)}});
