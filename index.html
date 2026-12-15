@@ -1874,7 +1874,7 @@ function runPaint(){
  if($("pre")&&$("pre").value==="td"&&PER.t!==runYmd(Date.now())){setPer();if((location.hash||"#home")==="#home"){route();return}}
  var HL=isLive();leadLoad();ctx();cumPaint();paintRL();maintPaint();monPaint();mcAlertPaint();var now=Date.now(),i0,LV={run:0,stop:0,mt:0,q:0,net:0,st:0};
  for(i0=0;i0<6;i0++){var hr=$("hrun"+i0);if(!hr)continue;var rr=HL?RUNMAP[MC[i0]]:null,cc0=rr&&rr.start?rCalc(rr,now):null,op=HL?OPENMAP[MC[i0]]:null;
-  var hi0=$("pre").value==="cu"&&!$("d2").value?99999999:PER.t,inP=function(x){return x.mi===i0&&runYmd(x.start)<=hi0&&runYmd(x.end||x.start)>=PER.f},lr=RUNSALL.filter(inP)[0],m1,m2="";
+  var hi0=$("pre").value==="cu"&&!$("d2").value?99999999:PER.t,inP=function(x){var sd=runYmd(x.start);return x.mi===i0&&sd<=hi0&&sd>=PER.f},lr=RUNSALL.filter(inP)[0],m1,m2="";
   if(cc0){m1=cc0.pct.toFixed(0)+"%";m2=(cc0.done?"계획 도달":clock(cc0.eta)+" 예상 종료")+(rr.adj&&cc0.has?" ("+(cc0.diffPct>=0?"+":"−")+Math.abs(cc0.diffPct).toFixed(1)+"%)":"")}
   else if(lr&&lr.plan){m1=(lr.produced/lr.plan*100).toFixed(1)+"%";m2="최근 완료 "+fmt(lr.produced)+"개\n시작 "+clock(lr.start)+"\n종료 "+clock(lr.end)}
   else m1=RLOAD?"-":"기록 없음";
