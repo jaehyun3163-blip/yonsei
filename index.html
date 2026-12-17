@@ -2044,6 +2044,38 @@ async function liveEnd(){
  }catch(x){$("smsg")&&($("smsg").textContent="저장하지 못했습니다.")}
 }
 async function liveSave(){if(!RDB||RRO||!OPEN)return;var f=sFields("l");try{await RDB.doc("run_open/"+MC[CM]).set(Object.assign({st:OPEN.st},f))}catch(e){}}
+/* ==== 2026-12-17 정지 기록 정리 (주소 뒤에 ?fix=1217 을 붙여 열 때만 보임. 정리가 끝나면 지워도 됨) ==== */
+(function(){
+ if(!/[?&]fix=1217(&|$)/.test(location.search))return;
+ var DEL=["YovwCnbUtpFJxBx421Vr","WeJwAfRddQ69iB66YK9v","WyJA4XpqTkhcveJeCyXH"],
+     RID=["A_1794332640000","A_1794408660000","A_1794664440000","A_1794749820000","A_1795018860000","A_1796382240000","A_1796478480000","F_1795530000000","F_1795620060000","E_1796920260000","E_1797013560000"];
+ function plan(){
+  var dl=SLOGALL.filter(function(x){return DEL.indexOf(x._id)>=0});
+  var rest=SLOGALL.filter(function(x){return !dl.some(function(d){return d._id===x._id})});
+  var rn=RUNSALL.filter(function(r){return r.end&&(RID.indexOf(r._id)>=0||dl.some(function(d){return d.mi===r.mi&&d.sMs<r.end&&d.eMs>r.start}))}).map(function(r){
+   return{r:r,n:Math.round(unionMin(rest.filter(function(x){return x.mi===r.mi}),r.start,r.end))}}).filter(function(z){return z.n!==(+z.r.stopMin||0)}).sort(function(a,b){return a.r.mi-b.r.mi||a.r.start-b.r.start});
+  return{dl:dl,rn:rn}}
+ var box=document.createElement("div");box.id="fixbox";
+ box.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.5);overflow:auto;padding:24px 12px";
+ function draw(msg){
+  var p=plan(),none=!p.dl.length&&!p.rn.length;
+  box.innerHTML='<div style="max-width:640px;margin:0 auto;background:#fff;color:#191919;border-radius:12px;padding:22px;font-size:15px;line-height:1.6"><b style="font-size:19px">정지 기록 정리</b>'+
+   (none?'<p>정리할 내용이 없습니다. 모두 바르게 되어 있습니다.</p>':
+    (p.dl.length?'<p style="margin:14px 0 4px"><b>삭제할 정지 기록 '+p.dl.length+'건</b></p>'+p.dl.map(function(x){return'<div>'+MC[x.mi]+'호기 · '+clock(x.sMs)+' ~ '+clock(x.eMs)+' · '+fmt(x.min)+'분 · '+esc(x.eq||"")+'</div>'}).join(""):"")+
+    (p.rn.length?'<p style="margin:14px 0 4px"><b>정지시간을 고칠 생산 '+p.rn.length+'건</b></p>'+p.rn.map(function(z){return'<div>'+MC[z.r.mi]+'호기 · '+clock(z.r.start)+' 시작 · '+fmt(z.r.stopMin||0)+'분 → <b>'+fmt(z.n)+'분</b></div>'}).join(""):""))+
+   '<p id="fixmsg" style="margin:14px 0 0">'+(msg||(RRO?"읽기 전용이라 정리할 수 없습니다.":""))+'</p><div style="margin-top:14px;display:flex;gap:8px">'+(none||RRO?"":'<button id="fixgo">정리하기</button>')+'<button id="fixno">닫기</button></div></div>';
+  $("fixno").onclick=function(){box.remove()};
+  if($("fixgo"))$("fixgo").onclick=async function(){
+   var q=plan();if(!confirm("정지 기록 "+q.dl.length+"건을 삭제하고 생산 "+q.rn.length+"건의 정지시간을 고칩니다.\n삭제한 기록은 되돌릴 수 없습니다. 진행할까요?"))return;
+   this.disabled=true;$("fixmsg").textContent="정리하는 중입니다. 화면을 닫지 마세요.";
+   try{
+    for(var i=0;i<q.dl.length;i++)await RDB.doc("stops_log/"+q.dl[i]._id).delete();
+    for(i=0;i<q.rn.length;i++){var c=Object.assign({},q.rn[i].r);delete c._id;c.stopMin=q.rn[i].n;await RDB.doc("runs_log/"+q.rn[i].r._id).set(c)}
+    setTimeout(function(){draw("정리를 마쳤습니다.")},1200)
+   }catch(e){draw("저장하지 못했습니다. 쓰기 권한과 인터넷 연결을 확인한 뒤 다시 눌러 주세요.")}}}
+ var n=0,t=setInterval(function(){if(RDB&&SLOGALL.length&&RUNSALL.length){clearInterval(t);setTimeout(function(){document.body.appendChild(box);draw()},1500)}else if(++n>120)clearInterval(t)},500);
+})();
+/* ==== 정지 기록 정리 끝 ==== */
 /* 너무 긴 정지는 저장 전에 확인. raw = 분 칸에 적은 글자 (시각을 잘못 넣은 경우를 알려줌) */
 function longOk(a,b,raw){var m=Math.round((b-a)/60000),t=String(raw||""),p=/^\d{3,4}$/.test(t)?t.padStart(4,"0"):"",k=p&&+p.slice(0,2)<24&&+p.slice(2)<60?p.slice(0,2)+":"+p.slice(2):"";
  if(!(m>720||(k&&/^0\d/.test(t))))return true;
