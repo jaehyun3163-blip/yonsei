@@ -722,6 +722,23 @@ nav.tabs a.on{background:var(--accent);color:var(--accent-ink)}
 nav.tabs a .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:10px}
 nav.tabs hr{border:0;border-top:1px solid var(--line);margin:6px 0;width:100%}
 @media (prefers-reduced-motion:reduce){nav.tabs,.scrim{transition:none}}
+nav.tabs{gap:1px}
+nav.tabs .cat{font-size:12px;font-weight:700;color:var(--mute);padding:12px 12px 3px;letter-spacing:.02em}
+nav.tabs .cat:first-of-type{padding-top:2px}
+nav.tabs .mcs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:2px 2px 0}
+nav.tabs .mcs a{padding:6px 4px;justify-content:center;font-size:13px;border:1px solid var(--line)}
+nav.tabs .mcs a .dot{margin-right:5px;width:8px;height:8px}
+nav.tabs .mcs a.on{border-color:var(--accent)}
+/* 넓은 화면: 메뉴를 왼쪽에 고정 */
+@media (min-width:1100px){
+ nav.tabs{transform:none;visibility:visible;transition:none;width:220px;box-shadow:none;z-index:4}
+ nav.tabs.open{box-shadow:none}
+ nav.tabs a{padding:5px 12px}
+ nav.tabs .cat{padding:9px 12px 2px}
+ nav.tabs .mh{padding:0 10px 4px}
+ body{padding-left:calc(220px + 28px)}
+ .mbtn,.scrim{display:none}
+}
 .emod{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:flex;align-items:center;justify-content:center;padding:16px}
 .emod .box{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px;width:min(460px,100%);max-height:90vh;overflow:auto}
 .emod h3{margin:0 0 12px;font-size:16px}
@@ -1507,7 +1524,12 @@ document.addEventListener("click",async function(e){var t=e.target.closest&&e.ta
 function route(){
  var hs=(location.hash||"#home").slice(1),main=$("main"),mtabs=[["home","전체 현황"],["daily","일일현황보고"],["maint-log","정비 이력"],["pm","예방정비"],["stops","정지 이력"],["edits","수정 이력"],["check","기록 점검"],["parts","부품 재고"],["pchg","부품 교체 내역"],["pcyc","부품 교체 주기"],["matc","부자재 변경"],["links","바로가기"]];if(window.__GH)mtabs.splice(5,0,["volume","용량 관리"]);var tabs=mtabs.concat(MC.map(function(n,i){return["mc-"+n.toLowerCase(),n+"호기",i]}));
  if(!tabs.some(function(t){return t[0]===hs}))hs="home";CM=hs.indexOf("mc-")===0?MC.indexOf(hs.slice(3).toUpperCase()):-1;
- $("tabs").innerHTML='<div class="mh">연세유업 업무 포털</div>'+mtabs.map(function(t){return(t[0]==="maint-log"?'<hr>':'')+'<a href="#'+t[0]+'" class="'+(t[0]===hs||(t[0]==="home"&&hs.indexOf("mc-")===0)?"on":"")+'">'+t[1]+(t[0]==="check"?'<span class="gjn" id="gjn" hidden></span>':'')+'</a>'}).join("");gjBadge();
+ var nm={};mtabs.forEach(function(t){nm[t[0]]=t[1]});
+ var MG=[["현황",["home","daily"]],["호기별",null],["생산·정지",["stops","check","edits","volume"]],["정비",["maint-log","pm"]],["부품·부자재",["parts","pchg","pcyc","matc"]],["기타",["links"]]];
+ $("tabs").innerHTML='<div class="mh">연세유업 업무 포털</div>'+MG.map(function(g){
+  if(!g[1])return'<div class="cat">'+g[0]+'</div><div class="mcs">'+MC.map(function(n,i){var id="mc-"+n.toLowerCase();return'<a href="#'+id+'" class="'+(id===hs?"on":"")+'"><span class="dot" style="background:'+cv(i)+'"></span>'+n+'호기</a>'}).join("")+'</div>';
+  var it=g[1].filter(function(k){return nm[k]});if(!it.length)return"";
+  return'<div class="cat">'+g[0]+'</div>'+it.map(function(k){return'<a href="#'+k+'" class="'+(k===hs?"on":"")+'">'+nm[k]+(k==="check"?'<span class="gjn" id="gjn" hidden></span>':'')+'</a>'}).join("")}).join("");gjBadge();
  var ct=tabs.filter(function(t){return t[0]===hs})[0];$("mcur").innerHTML=(ct[2]!=null?'<span class="dot" style="background:'+cv(ct[2])+'"></span>':"")+ct[1];menu(false);
  $("pbar").classList.toggle("hide",hs==="links"||hs==="parts"||hs==="pchg"||hs==="pcyc"||hs==="maint-log"||hs==="pm"||hs==="daily"||hs==="edits"||hs==="check"||hs==="volume"||hs==="matc");
  if(hs==="home"){main.innerHTML=home();paintRL()}
