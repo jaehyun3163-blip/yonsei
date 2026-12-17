@@ -1790,13 +1790,13 @@ function editBox(title,fields,save){
  var f0=$("ef0");if(f0)f0.focus();
 }
 function fixRunStops(mi,oa,ob,na,nb){var r=RUNMAP[MC[mi]];if(!r||!r.stops)return Promise.resolve();var c=JSON.parse(JSON.stringify(r)),k=c.stops.findIndex(function(x){return x[0]===oa&&x[1]===ob});if(k<0)return Promise.resolve();if(na==null)c.stops.splice(k,1);else c.stops[k]=[na,nb];return runStaleChk(MC[mi],r.start).then(function(z){if(!z)return RDB.doc("run_cur/"+MC[mi]).set(runClean(c))})}
-/* 끝난 생산의 정지 시간(stopMin)을 정지 기록 변경에 맞춰 고침. bef = 바뀌기 전 정지 목록, oldId = 빼야 할 기록, a~b = 새로 넣은 구간(없으면 null) */
+/* 끝난 생산의 정지 시간(stopMin)을 정지 기록에서 처음부터 다시 합산 (더하고 빼면 반영된 적 없는 기록을 지울 때 0분이 됨). bef = 바뀌기 전 정지 목록, oldId = 빼야 할 기록, a~b = 새로 넣은 구간(없으면 null) */
 function unionMin(list,lo,hi){var v=list.map(function(x){return[Math.max(x.sMs,lo),Math.min(x.eMs,hi)]}).filter(function(p){return p[1]>p[0]}).sort(function(p,q){return p[0]-q[0]}),t=0,ce=-1;v.forEach(function(p){var s=Math.max(p[0],ce);if(p[1]>s){t+=p[1]-s;ce=p[1]}});return t/60000}
 async function doneDelta(mi,bef,oldId,a,b){
- if(!RDB||RRO||mi==null)return 0;var ok=function(x){return x.mi===mi&&x.sMs&&x.eMs&&x.eMs>x.sMs},B=bef.filter(ok),A=B.filter(function(x){return x._id!==oldId});if(a!=null&&b!=null)A=A.concat([{mi:mi,sMs:a,eMs:b}]);
+ if(!RDB||RRO||mi==null)return 0;var ok=function(x){return x.mi===mi&&x.sMs&&x.eMs&&x.eMs>x.sMs},B=bef.filter(ok),A=B.filter(function(x){return x._id!==oldId});var C=B.filter(function(x){return x._id===oldId});A=SLOGALL.filter(ok).filter(function(x){return x._id!==oldId});if(a!=null&&b!=null){A=A.concat([{mi:mi,sMs:a,eMs:b}]);C=C.concat([{sMs:a,eMs:b}])}
  var n=0;for(var k=0;k<RUNSALL.length;k++){var r=RUNSALL[k];if(r.mi!==mi||!r.start||!r.end)continue;
-  var d=Math.round(unionMin(A,r.start,r.end))-Math.round(unionMin(B,r.start,r.end));if(!d)continue;
-  var c=Object.assign({},r);delete c._id;c.stopMin=Math.max(0,(+r.stopMin||0)+d);try{await RDB.doc("runs_log/"+r._id).set(c);n++}catch(e){}}
+  if(!C.some(function(x){return x.sMs<r.end&&x.eMs>r.start}))continue;var sm=Math.round(unionMin(A,r.start,r.end));if(sm===(+r.stopMin||0))continue;
+  var c=Object.assign({},r);delete c._id;c.stopMin=sm;try{await RDB.doc("runs_log/"+r._id).set(c);n++}catch(e){}}
  return n}
 function editRun(){
  if(!RUN||RRO)return;
@@ -1823,7 +1823,8 @@ function editStop(id){
   var a=mkMs(v[0],v[1]),b=mkMs(v[0],v[2]);if(b<=a)b+=86400000;
   if(v[0]===x.date&&x.sMs&&x.st){var off=Math.round((x.sMs-mkMs(x.date,x.st))/86400000)*86400000;a+=off;b+=off}
   var n=Object.assign({},x);delete n._id;n.date=x.mi!=null?runDay(x.mi,a):dkey(a);n.st=hm(a);n.en=hm(b);n.sMs=a;n.eMs=b;n.min=Math.max(1,Math.round((b-a)/60000));n.eq=v[3].slice(0,40);n.loc=(v[4]||"-").slice(0,80);n.prob=v[5].slice(0,160);n.act=v[6].slice(0,160);n.code=parseInt(v[7],10)||0;
-  try{var bef=SLOGALL.slice();await RDB.doc("stops_log/"+id).set(n);if(x.mi!=null){await fixRunStops(x.mi,x.sMs,x.eMs,a,b);await doneDelta(x.mi,bef,id,a,b)}}catch(e){return"저장하지 못했습니다."}
+  if((Math.abs(a-x.sMs)>=60000||Math.abs(b-x.eMs)>=60000)&&!longOk(a,b))return"저장하지 않았습니다. 시작과 종료 시각을 확인하세요.";
+  try{var bef=SLOGALL.slice();await RDB.doc("stops_log/"+id).set(n);if(x.mi!=null){await fixRunStops(x.mi,x.sMs,x.eMs,a,b);if(Math.abs(a-x.sMs)>=60000||Math.abs(b-x.eMs)>=60000)await doneDelta(x.mi,bef,id,a,b)}}catch(e){return"저장하지 못했습니다."}
  });
 }
 function rItems(){var o={};PR.forEach(function(r){if(r.m===CM)o[D.I[r.i]]=(o[D.I[r.i]]||0)+1});return Object.keys(o).sort(function(a,b){return o[b]-o[a]}).slice(0,60)}
@@ -2043,6 +2044,10 @@ async function liveEnd(){
  }catch(x){$("smsg")&&($("smsg").textContent="저장하지 못했습니다.")}
 }
 async function liveSave(){if(!RDB||RRO||!OPEN)return;var f=sFields("l");try{await RDB.doc("run_open/"+MC[CM]).set(Object.assign({st:OPEN.st},f))}catch(e){}}
+/* 너무 긴 정지는 저장 전에 확인. raw = 분 칸에 적은 글자 (시각을 잘못 넣은 경우를 알려줌) */
+function longOk(a,b,raw){var m=Math.round((b-a)/60000),t=String(raw||""),p=/^\d{3,4}$/.test(t)?t.padStart(4,"0"):"",k=p&&+p.slice(0,2)<24&&+p.slice(2)<60?p.slice(0,2)+":"+p.slice(2):"";
+ if(!(m>720||(k&&/^0\d/.test(t))))return true;
+ return confirm("정지 시간이 "+(m>=60?Math.floor(m/60)+"시간 ":"")+m%60+"분입니다.\n"+clock(a)+" ~ "+clock(b)+"\n\n"+(k?"혹시 시각("+k+")을 분 칸에 넣으셨나요? 이 칸에는 멈춘 시간을 분으로 적습니다.\n\n":"")+"이대로 저장할까요?")}
 async function quickAdd(){
  var mn=Math.round(+gv("kn")),f=sFields("k"),tt=gv("kt"),m=$("smsg");
  if(!(mn>0)){m.textContent="정지 시간(분)을 입력하세요.";return}
@@ -2052,7 +2057,7 @@ async function quickAdd(){
  if(day>td){m.textContent="앞으로 올 날짜에는 기록할 수 없습니다.";return}
  if(day!==td){if(!tt){m.textContent="지난 날짜는 끝난 시각도 입력하세요.";return}e=mkMs(day,tt);if(!isFinite(e)){m.textContent="끝난 시각을 HH:MM 으로 입력하세요.";return}}
  else if(tt){e=mkMs(td,tt);if(e>Date.now()+60000)e-=86400000}
- var a=e-mn*60000,mi0=CM,bef=SLOGALL.slice();
+ var a=e-mn*60000,mi0=CM,bef=SLOGALL.slice();if(!longOk(a,e,gv("kn"))){m.textContent="저장하지 않았습니다. 정지 시간(분)을 확인하세요.";return}
  try{await RDB.collection("stops_log").add(sRec(a,e,f));await runAddStop(a,e);var nd=await doneDelta(mi0,bef,null,a,e);m=$("smsg")||m;kd=$("kd")||kd; /* 생산 기록이 바뀌면 화면이 다시 그려지므로 새 칸을 다시 찾음 */
   m.textContent="정지 "+mn+"분을 기록했습니다. ("+(day!==td?day.slice(5).replace("-","/")+" ":"")+hm(a)+" ~ "+hm(e)+")"+(nd?" · 종료한 생산의 정지 시간에도 반영했습니다.":"");["kn","kt","kq","kl","kp","ka"].forEach(function(i){$(i).value=""});if(kd){kd.value=td;kd.dataset.touched=""}}catch(x){m.textContent="저장하지 못했습니다. 쓰기 권한을 확인하세요."}
 }
@@ -2063,6 +2068,7 @@ async function manualAdd(){
  var a=mkMs(d,s),b=mkMs(d,e);if(b<=a)b+=86400000;
  if(!f.eq){$("smsg").textContent="설비를 입력하세요.";return}
  if(!(b<=Date.now()+60000)){$("smsg").textContent="끝난 시각이 지금보다 늦습니다. 일자와 시각을 확인하세요.";return}
+ if(!longOk(a,b)){$("smsg").textContent="저장하지 않았습니다. 시작과 종료 시각을 확인하세요.";return}
  var mi0=CM,bef=SLOGALL.slice();
  try{await RDB.collection("stops_log").add(sRec(a,b,f));await runAddStop(a,b);var nd=await doneDelta(mi0,bef,null,a,b);$("smsg").textContent="추가했습니다."+(nd?" 종료한 생산의 정지 시간에도 반영했습니다.":"");["mq","ml","mp","ma"].forEach(function(i){$(i).value=""})}catch(x){$("smsg").textContent="저장하지 못했습니다. 쓰기 권한을 확인하세요."}
 }
