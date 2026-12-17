@@ -1878,7 +1878,7 @@ function editDone(id){
 }
 function editStop(id){
  var x=SLOGALL.filter(function(r){return r._id===id})[0];if(!x||RRO)return;
- editBox("정지 기록 수정 · "+(x.mc||""),[{l:"일자",t:"date",v:x.date},{l:"시작",t:"time",v:x.st},{l:"종료",t:"time",v:x.en},{l:"설비",v:x.eq,list:"eql"},{l:"위치",v:x.loc},{l:"문제점",v:x.prob,list:"cauL"},{l:"조치",v:x.act},{l:"코드 (비우면 자동 추천 "+scSug(x)+" "+scName(scSug(x))+")",opts:[""].concat(SCODE.map(function(c){return c[0]+" "+c[1]})),v:x.code?x.code+" "+scName(+x.code):""}],async function(v){
+ editBox("정지 기록 수정 · "+(x.mc||""),[{l:"일자",t:"date",v:x.date},{l:"멈춘 시각",t:"time",v:x.st},{l:"다시 돈 시각",t:"time",v:x.en},{l:"설비",v:x.eq,list:"eql"},{l:"위치",v:x.loc},{l:"문제점",v:x.prob,list:"cauL"},{l:"조치",v:x.act},{l:"코드 (비우면 자동 추천 "+scSug(x)+" "+scName(scSug(x))+")",opts:[""].concat(SCODE.map(function(c){return c[0]+" "+c[1]})),v:x.code?x.code+" "+scName(+x.code):""}],async function(v){
   if(!v[0]||!v[1]||!v[2])return"일자, 시작, 종료 시각을 입력하세요.";if(!v[3])return"설비를 입력하세요.";
   var a=mkMs(v[0],v[1]),b=mkMs(v[0],v[2]);if(b<=a)b+=86400000;
   if(v[0]===x.date&&x.sMs&&x.st){if(v[1]===x.st){var off=Math.round((x.sMs-mkMs(x.date,x.st))/86400000)*86400000;a+=off;b+=off}
@@ -2174,20 +2174,95 @@ async function manualAdd(){
  var mi0=CM,bef=SLOGALL.slice();
  try{await RDB.collection("stops_log").add(sRec(a,b,f));await runAddStop(a,b);var nd=await doneDelta(mi0,bef,null,a,b);$("smsg").textContent="추가했습니다."+(nd?" 종료한 생산의 정지 시간에도 반영했습니다.":"");["mq","ml","mp","ma"].forEach(function(i){$(i).value=""})}catch(x){$("smsg").textContent="저장하지 못했습니다. 쓰기 권한을 확인하세요."}
 }
+/* ==== 2026-12-17 정지 입력 한 칸으로: 멈춘 시각 · 다시 돈 시각 · 멈춘 시간(분) 중 두 개 → 나머지 자동, 저장 전 문장 확인, 중복 경고, 원인 버튼 ==== */
+function sxForm(){var td=dkey(Date.now()),nb=' style="padding:3px 8px;font-size:12px"';
+ return'<div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)"><div style="font-weight:600;margin-bottom:6px">이미 멈췄다 다시 돌아갔다면 — 아래 세 칸 중 두 칸만 넣으세요</div>'+
+  '<div class="bar" style="margin:0;align-items:flex-end"><label>일자 (멈춘 날)<input type="date" id="sxd" value="'+td+'"></label>'+
+  '<label>멈춘 시각<span style="display:flex;gap:4px"><input type="time" id="sxs"><button type="button" data-sxnow="sxs"'+nb+'>지금</button></span></label>'+
+  '<label>다시 돈 시각<span style="display:flex;gap:4px"><input type="time" id="sxe"><button type="button" data-sxnow="sxe"'+nb+'>지금</button></span></label>'+
+  '<label>멈춘 시간(분)<input type="number" id="sxn" min="1" placeholder="예: 4" style="width:90px"></label></div>'+
+  '<div class="bar" style="margin:8px 0 0"><label>설비<input id="sxq" list="eql" style="width:130px"></label><label>위치<input id="sxl" style="width:150px"></label><label>문제점<input id="sxp" list="cauL" style="width:220px"></label><label>조치<input id="sxa" style="width:150px"></label><label>코드<select id="sxcd">'+scOpts(0,0).replace("코드 선택","자동 추천")+'</select></label></div>'+
+  '<div id="sxch" style="margin-top:4px"></div>'+
+  '<div id="sxpv" style="margin-top:10px;padding:8px 12px;border-left:4px solid var(--line);background:var(--card,transparent)"></div>'+
+  '<div style="margin-top:8px"><button class="pri" id="sxadd">정지 기록 저장</button></div>'+
+  '<div class="note" style="margin-top:4px">예) 12:36에 멈춰서 12:38에 다시 돌았으면 멈춘 시각 12:36, 다시 돈 시각 12:38. 방금 다시 돌았으면 멈춘 시간(분)만 넣어도 됩니다 (다시 돈 시각 = 지금). 자정을 넘긴 정지는 멈춘 날짜로 두면 다음 날로 알아서 이어집니다.</div></div>'}
+function sxDay(ms){var d=dkey(ms),t=dkey(Date.now()),y=dkey(Date.now()-864e5),c=clock(ms).split(" ")[0];return d===t?"오늘 "+c:d===y?"어제 "+c:c}
+/* 입력값 → {a,b} 또는 {err} */
+function sxCalc(){
+ var dy=gv("sxd")||dkey(Date.now()),s=gv("sxs"),e=gv("sxe"),nr=gv("sxn"),n=nr===""?null:Math.round(+nr),now=Date.now(),td=dkey(now),a,b,sh=false;
+ if(n!=null&&!(n>0))return{err:"멈춘 시간(분)은 1 이상으로 넣으세요."};
+ var k=(s?1:0)+(e?1:0)+(n!=null?1:0);
+ if(!k)return{err:""};
+ if(s&&e){a=mkMs(dy,s);b=mkMs(dy,e);if(b<=a)b+=864e5;if(n!=null&&Math.abs((b-a)/6e4-n)>1)return{err:"세 칸이 서로 맞지 않습니다. "+s+"~"+e+"는 "+Math.round((b-a)/6e4)+"분인데 멈춘 시간은 "+n+"분입니다. 한 칸을 비우세요."}}
+ else if(s&&n!=null){a=mkMs(dy,s);b=a+n*6e4}
+ else if(e&&n!=null){b=mkMs(dy,e);a=b-n*6e4;if(dkey(a)!==dy){a+=864e5;b+=864e5}}
+ else if(n!=null&&!s&&!e){if(dy!==td)return{err:"지난 날짜는 멈춘 시각이나 다시 돈 시각도 넣으세요."};b=now;a=b-n*6e4}
+ else return{err:s?"다시 돈 시각이나 멈춘 시간(분)도 넣으세요.":"멈춘 시각이나 멈춘 시간(분)도 넣으세요."};
+ if(!isFinite(a)||!isFinite(b))return{err:"시각을 확인하세요."};
+ /* 일자를 오늘로 둔 채 지금보다 늦은 시각 → 어제 정지로 봄 (자정 직후 입력) */
+ if(dy===td&&b>now+6e4&&b-864e5<=now+6e4&&now-(b-864e5)<=216e5){a-=864e5;b-=864e5;sh=true}
+ if(b>now+6e4)return{err:"다시 돈 시각이 지금("+hm(now)+")보다 늦습니다. 시각을 확인하세요. 지난 날짜의 정지면 일자를 그날로 바꾸세요."};
+ return{a:a,b:b,sh:sh,now:!s&&!e}}
+/* 같은 호기에서 겹치는 정지 */
+function sxDup(a,b){var o=SLOGALL.filter(function(x){return x.mi===CM&&x.sMs&&x.eMs&&Math.min(b,x.eMs)-Math.max(a,x.sMs)>=6e4}).sort(function(p,q){return p.sMs-q.sMs});
+ if(OPEN&&OPEN.st&&b>OPEN.st+6e4)o.push({sMs:OPEN.st,eMs:null,eq:OPEN.eq,prob:OPEN.prob,open:1});return o}
+function sxDupTxt(x){return(x.open?hm(x.sMs)+"부터 지금 정지 중으로 기록 중":clock(x.sMs)+" ~ "+hm(x.eMs)+" · "+fmt(x.min)+"분")+" · "+(x.eq||"-")+(x.prob?" · "+x.prob:"")+(x.ts?" (입력 "+clock(x.ts)+")":"")}
+function sxSame(a,b,x){return!x.open&&Math.abs(x.sMs-a)<=12e4&&Math.abs(x.eMs-b)<=12e4}
+function sxPrev(){var el=$("sxpv");if(!el)return;var c=sxCalc();
+ if(c.err!=null){el.style.borderLeftColor="var(--line)";el.innerHTML='<span class="note">'+esc(c.err||"멈춘 시각, 다시 돈 시각, 멈춘 시간(분) 중 두 칸을 넣으면 여기에 저장될 내용이 문장으로 나옵니다.")+'</span>';return}
+ var a=c.a,b=c.b,m=Math.round((b-a)/6e4),td=dkey(Date.now()),nt=dkey(a)!==td,nx=dkey(b)!==dkey(a),ago=Math.round((Date.now()-b)/6e4);
+ var dd='<span style="'+(nt?'color:var(--bad);font-weight:600':'')+'">'+esc(sxDay(a))+'</span>';
+ var h='▶ '+dd+' <b>'+hm(a)+'</b>에 멈춰서 '+(nx?'<span style="color:var(--bad)">다음 날</span> ':'')+'<b>'+hm(b)+'</b>에 다시 돌았음 · <b>'+fmt(m)+'분</b>'+(c.now?' · 지금 막 끝난 정지':ago>=1?' · '+(ago>=1440?Math.floor(ago/1440)+'일':(ago>=60?Math.floor(ago/60)+'시간 ':'')+(ago>=60&&ago%60===0?'':ago%60+'분'))+' 전에 끝남':'');
+ if(c.sh)h+='<div style="color:var(--bad);margin-top:2px">지금보다 늦은 시각이라 어제 정지로 봤습니다. 아니면 시각을 확인하세요.</div>';
+ else if(nt)h+='<div style="color:var(--bad);margin-top:2px">오늘이 아닌 날짜입니다. 일자가 맞는지 확인하세요.</div>';
+ var o=sxDup(a,b);if(o.length){var sm=o.some(function(x){return sxSame(a,b,x)});h+='<div style="color:var(--warn);margin-top:4px"><b>'+(sm?'같은 시각의 정지가 이미 있습니다':'시간이 겹치는 정지가 이미 있습니다')+'</b> — 같은 정지면 저장하지 마세요.<br>'+o.slice(0,3).map(function(x){return'· '+esc(sxDupTxt(x))}).join("<br>")+'</div>'}
+ el.style.borderLeftColor=o.length?"var(--warn)":nt||c.sh?"var(--bad)":"var(--accent)";el.innerHTML=h}
+/* 설비별 자주 적은 문제점 버튼 */
+function sxChips(pre,box){var el=$(box);if(!el)return;var eq=gv(pre+"q"),lo=Date.now()-120*864e5,o={},nm={};
+ SLOGALL.forEach(function(x){if(x.mi!==CM||!x.prob||(x.sMs||0)<lo)return;if(eq&&x.eq!==eq)return;var p=String(x.prob).trim().replace(/\s+/g," ");if(!p||p.length>40)return;var k=p.replace(/\s/g,"");o[k]=(o[k]||0)+1;if(!nm[k])nm[k]=p});
+ var ks=Object.keys(o).filter(function(k){return o[k]>=2}).sort(function(p,q){return o[q]-o[p]}).slice(0,8);
+ el.innerHTML=ks.length?'<span class="note" style="margin-right:4px">'+(eq?esc(eq)+'에서 자주 적은 문제점':'자주 적은 문제점')+'</span>'+ks.map(function(k){return'<button type="button" data-sxp="'+pre+'p" style="padding:2px 8px;font-size:12px;margin:2px">'+esc(nm[k])+'</button>'}).join(""):''}
+function sxWire(){
+ ["sxd","sxs","sxe","sxn"].forEach(function(i){var e=$(i);if(e){e.oninput=sxPrev;e.onchange=sxPrev}});
+ if($("sxq")){$("sxq").oninput=function(){sxChips("sx","sxch")};$("sxq").onchange=$("sxq").oninput}
+ if($("lq"))$("lq").addEventListener("input",function(){sxChips("l","lch")});
+ if($("sxadd"))$("sxadd").onclick=sxSave;sxChips("sx","sxch");setTimeout(function(){sxChips("l","lch")},0);sxPrev()}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-sxnow],[data-sxp]");if(!t)return;
+ if(t.dataset.sxnow){var f=$(t.dataset.sxnow);if(f){f.value=hm(Date.now());var d=$("sxd");if(d)d.value=dkey(Date.now());sxPrev()}return}
+ var p=$(t.dataset.sxp);if(p){p.value=t.textContent;p.dispatchEvent(new Event("change",{bubbles:true}));p.focus()}});
+async function sxSave(){
+ var m=$("smsg"),c=sxCalc(),f=sFields("sx"),say=function(t){m=$("smsg")||m;if(m)m.textContent=t};
+ if(!RDB||RRO)return;
+ if(c.err!=null){say(c.err||"멈춘 시각, 다시 돈 시각, 멈춘 시간(분) 중 두 칸을 넣으세요.");return}
+ if(!f.eq){say("설비를 입력하세요.");return}
+ if(!f.prob){say("문제점을 입력하거나 아래 버튼에서 고르세요.");return}
+ var a=c.a,b=c.b,mn=Math.round((b-a)/6e4),line=sxDay(a)+" "+hm(a)+" ~ "+(dkey(b)!==dkey(a)?"다음 날 ":"")+hm(b)+" · "+mn+"분";
+ if(!longOk(a,b,gv("sxn"))){say("저장하지 않았습니다. 시각과 멈춘 시간(분)을 확인하세요.");return}
+ var o=sxDup(a,b);
+ if(o.length&&!confirm((o.some(function(x){return sxSame(a,b,x)})?"같은 시각의 정지가 이미 있습니다.":"시간이 겹치는 정지가 이미 있습니다.")+"\n\n"+o.slice(0,3).map(sxDupTxt).join("\n")+"\n\n지금 넣는 정지: "+line+"\n\n같은 정지면 [취소]를 누르세요. 다른 설비가 따로 멈춘 것이면 [확인]을 누르세요.")){say("저장하지 않았습니다. 같은 정지가 이미 기록돼 있습니다.");return}
+ if(dkey(a)!==dkey(Date.now())&&!o.length&&!confirm("오늘이 아닌 날짜로 저장합니다.\n\n"+line+"\n\n맞으면 [확인], 아니면 [취소]를 누르세요.")){say("저장하지 않았습니다. 일자와 시각을 확인하세요.");return}
+ if(Date.now()-(sxSave.at||0)<1500)return;sxSave.at=Date.now();
+ var mi0=CM,bef=SLOGALL.slice();
+ try{await RDB.collection("stops_log").add(sRec(a,b,f));await runAddStop(a,b);var nd=await doneDelta(mi0,bef,null,a,b);
+  say("저장했습니다: "+line+(nd?" · 종료한 생산의 정지 시간에도 반영했습니다.":""));
+  ["sxs","sxe","sxn","sxq","sxl","sxp","sxa"].forEach(function(i){var e=$(i);if(e)e.value=""});var d=$("sxd");if(d)d.value=dkey(Date.now());var cd=$("sxcd");if(cd)cd.value="";sxChips("sx","sxch");sxPrev()}
+ catch(x){say("저장하지 못했습니다. 쓰기 권한을 확인하세요.")}}
+
 function stopPaint(){
  ctx();var body=$("stopbody");if(!body)return;
  var mode=RLOAD?"load":RRO?"ro":OPEN?"open":"idle";
  if(SMODE!==mode){SMODE=mode;var dl='<datalist id="eql">'+eqNames().map(function(x){return'<option value="'+esc(x)+'">'}).join("")+'</datalist>';
   var live=mode==="load"?'<div class="note">저장소에 연결 중…</div>':mode==="ro"?'<div class="note">읽기 전용입니다. 입력하려면 편집 권한이 필요합니다.</div>':
-   '<div class="bar" style="margin:0"><label>설비<input id="lq" list="eql" style="width:130px"></label><label>위치<input id="ll" style="width:170px"></label><label>문제점<input id="lp" list="cauL" style="width:230px"></label><label>조치<input id="la2" style="width:170px"></label><label>코드<select id="lcd">'+scOpts(0,0).replace("코드 선택","자동 추천")+'</select></label></div>'+
-   (mode==="open"?'<div class="rbtn" style="margin-top:8px"><span class="badge stop">정지 중</span><b id="lel"></b><label class="note">종료 시각 직접 입력 <input type="time" id="lte"></label><button class="pri" id="lend">정지 종료</button></div>':'<div class="rbtn" style="margin-top:8px"><label class="note">시작 시각 직접 입력 <input type="time" id="lts"></label><button class="pri" id="lgo">지금 정지 시작</button><span class="note">시작 시각을 비우면 누른 시각이 시작 시각으로 기록됩니다.</span></div>'+
-   '<div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)"><div style="font-weight:600;margin-bottom:6px">이미 멈췄다 다시 돌아갔다면 — 정지 시간(분)만 입력</div><div class="bar" style="margin:0"><label>일자<input type="date" id="kd" value="'+dkey(Date.now())+'"></label><label>정지 시간(분)<input type="number" id="kn" min="1" placeholder="예: 4" style="width:90px"></label><label>끝난 시각<input type="time" id="kt" title="오늘이면 비워도 됨 (지금). 지난 날짜면 꼭 입력"></label><label>설비<input id="kq" list="eql" style="width:130px"></label><label>위치<input id="kl" style="width:150px"></label><label>문제점<input id="kp" list="cauL" style="width:200px"></label><label>조치<input id="ka" style="width:150px"></label><label>코드<select id="kcd">'+scOpts(0,0).replace("코드 선택","자동 추천")+'</select></label><button class="pri" id="kadd">정지 기록 추가</button></div><div class="note" style="margin-top:4px">오늘 정지는 끝난 시각을 비우면 지금 막 끝난 정지로 기록합니다. 예: 4분 입력 → 지금 기준 4분 전부터 지금까지. <b>깜빡한 지난 날짜의 정지</b>는 일자와 끝난 시각을 넣으세요. 자정을 넘겨 일어난 정지는 실제 날짜(새벽이면 다음 날)로 넣으면 됩니다.</div></div>');
-  var man=mode==="ro"||mode==="load"?"":'<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">지난 정지 직접 입력 (일자 · 시작 · 종료 시각) — 입력을 깜빡했을 때</summary><div class="bar" style="margin:10px 0 0"><label>일자<input type="date" id="md" value="'+dkey(Date.now())+'"></label><label>시작<input type="time" id="ms"></label><label>종료<input type="time" id="me"></label><label>설비<input id="mq" list="eql" style="width:130px"></label><label>위치<input id="ml" style="width:150px"></label><label>문제점<input id="mp" list="cauL" style="width:200px"></label><label>조치<input id="ma" style="width:150px"></label><label>코드<select id="mcd">'+scOpts(0,0).replace("코드 선택","자동 추천")+'</select></label><button class="pri" id="madd">추가</button></div></details>';
+   '<div class="bar" style="margin:0"><label>설비<input id="lq" list="eql" style="width:130px"></label><label>위치<input id="ll" style="width:170px"></label><label>문제점<input id="lp" list="cauL" style="width:230px"></label><label>조치<input id="la2" style="width:170px"></label><label>코드<select id="lcd">'+scOpts(0,0).replace("코드 선택","자동 추천")+'</select></label></div><div id="lch" style="margin-top:4px"></div>'+
+   (mode==="open"?'<div class="rbtn" style="margin-top:8px"><span class="badge stop">정지 중</span><b id="lel"></b><label class="note">다시 돈 시각 직접 입력 <input type="time" id="lte"></label><button class="pri" id="lend">정지 종료</button></div>':'<div class="rbtn" style="margin-top:8px"><label class="note">멈춘 시각 직접 입력 <input type="time" id="lts"></label><button class="pri" id="lgo">지금 정지 시작</button><span class="note">멈춘 시각을 비우면 누른 시각이 멈춘 시각으로 기록됩니다. 다시 돌면 「정지 종료」를 누르세요.</span></div>'+
+   sxForm());
+  var man="";
   var spb=(mode==="ro"||mode==="load"||SPDM.indexOf(CM)<0)?"":'<details style="margin-top:14px" open><summary style="cursor:pointer;font-weight:600">속도 조정 기록 (Tank 부족 등으로 속도를 낮춘 시간)</summary><div class="bar" style="margin:10px 0 0"><label>조정 속도<select id="pv">'+SPDS.map(function(v){return'<option value="'+v+'">'+fmt(v)+'/시간</option>'}).join("")+'</select></label><label>시작 시각<input type="time" id="ps" title="넣으면 시작~끝(비우면 지금)까지 시간을 자동 계산"></label><label>낮춰서 운전한 시간(분)<input type="number" id="pn" min="1" placeholder="시작 시각 넣으면 자동" style="width:150px"></label><label>원인<select id="pc">'+spcL(CM).map(function(c){return'<option>'+c+'</option>'}).join("")+'</select></label><label>끝난 시각<input type="time" id="pt" title="비우면 지금"></label><button class="pri" id="padd">속도 조정 추가</button></div><div class="note" style="margin-top:4px">기준 속도 '+fmt(BASE)+'/시간. 손실 시간 = 운전 시간 × (1 − 조정 속도 ÷ '+fmt(BASE)+'). 예) 12,000으로 60분 → 30분 손실. 정지 시간과 별도로 집계되고 가동률에 반영됩니다. 끝난 시각을 비우면 지금 막 끝난 것으로 기록합니다. 시작 시각을 넣으면 운전 시간(분)은 시작~끝 시각으로 자동 계산됩니다.</div><div id="plive" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)"></div><div id="pmsg" class="note" style="margin-top:4px"></div></details>';
   body.innerHTML=dl+live+man+spb+(SPDM.indexOf(CM)>=0?'<div id="ptbl" style="margin-top:12px"></div>':'')+'<div id="smsg" class="note" style="margin-top:6px"></div><div id="stbl" style="margin-top:12px"></div>';
-  if($("lgo"))$("lgo").onclick=liveStart;if($("lend"))$("lend").onclick=liveEnd;if($("madd"))$("madd").onclick=manualAdd;if($("kadd"))$("kadd").onclick=quickAdd;if($("padd"))$("padd").onclick=spdAdd;
+  if($("lgo"))$("lgo").onclick=liveStart;if($("lend"))$("lend").onclick=liveEnd;sxWire();if($("padd"))$("padd").onclick=spdAdd;
   if(mode==="open"){var fm={lq:"eq",ll:"loc",lp:"prob",la2:"act"};Object.keys(fm).forEach(function(id){$(id).value=OPEN[fm[id]]||"";$(id).onchange=liveSave})}
  }
+ if($("sxpv")&&document.activeElement&&!/^sx/.test(document.activeElement.id||""))sxPrev();if($("lch")&&!$("lch").innerHTML)sxChips("l","lch");if($("sxch")&&!$("sxch").innerHTML)sxChips("sx","sxch");
  if(mode==="open"&&$("lel"))$("lel").textContent=hm(OPEN.st)+" 시작 · "+dur(Date.now()-OPEN.st)+" 경과";
  plivePaint();
  var rows=SLOG.slice().sort(function(a,b){return b.sMs-a.sMs}).filter(function(r){return(!STDF||r.date>=STDF)&&(!STDT||r.date<=STDT)}),tb=$("stbl");
