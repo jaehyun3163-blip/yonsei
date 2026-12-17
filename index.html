@@ -1453,6 +1453,8 @@ var GJD=7,GJM=-1,GJT=null,GJB=30;
 function runFull(r){return window.__fbAllDone!==false||!window.__fbFrom||r.start>window.__fbFrom+864e5}
 function gjHas(x,k){return String(x.gjk||"").split(",").indexOf(k)>=0}
 function gjNo(x){return/^(-|(선물)?(포장기)?트러[블불]?.?)?$/.test(String(x.prob||"").replace(/\s+/g,""))}
+/* 입력한 시각보다 30분 넘게 나중에 시작한 정지 = 날짜가 하루 뒤로 저장된 것 */
+function gjAhead(x){return!!x.ts&&x.sMs-x.ts>18e5&&!gjHas(x,"ahead")}
 function gjScan(lo,mi){
  var out=[],no=[],D=864e5,now=Date.now();
  for(var i=0;i<MC.length;i++){if(mi>=0&&mi!==i)continue;
@@ -1464,11 +1466,12 @@ function gjScan(lo,mi){
    if(a.eMs<lo)return;
    var g=(a.eMs+D-(a.ts||0))/6e4,m=Math.round((a.eMs-a.sMs)/6e4);
    if(a.ts&&g>0&&g<=30&&!gjHas(a,"day"))out.push({mi:i,t:a.sMs,h:"날짜가 하루 밀린 것으로 보임",w:clock(a.ts)+"에 입력했는데 전날 같은 시각의 정지로 저장돼 있습니다. 「수정」에서 일자를 하루 뒤로 바꾸고, 맞는 기록이 따로 있으면 삭제하세요.",s:[a],c:["stops_log",a._id,"day"]});
+   if(gjAhead(a))out.push({mi:i,t:a.sMs,h:"입력한 때보다 나중 시각의 정지",w:clock(a.ts)+"에 입력했는데 그 뒤인 "+clock(a.sMs)+" 정지로 저장돼 있습니다."+(a.eMs-D<=a.ts+18e5?" 실제로는 "+clock(a.sMs-D)+" 정지로 보입니다. 맞으면 「하루 앞당기기」를 누르세요.":" 「수정」에서 일자와 시각을 확인하세요."),s:[a],back:a.eMs-D<=a.ts+18e5?a._id:null,c:["stops_log",a._id,"ahead"]});
    if(m>=180&&!gjHas(a,"long"))out.push({mi:i,t:a.sMs,h:"정지가 "+Math.floor(m/60)+"시간 "+m%60+"분으로 김",w:"분 칸에 시각을 넣었거나 종료 시각이 틀리지 않았는지 확인하세요.",s:[a],c:["stops_log",a._id,"long"]});
-   if(a.sMs>f0&&a.eMs<now-432e5&&!(cu&&cu.start&&a.eMs>cu.start)&&!rs.some(function(r){return a.sMs<r.end&&a.eMs>r.start})&&!gjHas(a,"out"))out.push({mi:i,t:a.sMs,h:"생산 시간 밖의 정지",w:"이 시각에는 생산 기록이 없어 어느 생산에도 더해지지 않았습니다. 일자와 시각을 확인하세요.",s:[a],c:["stops_log",a._id,"out"]});
+   if(!gjAhead(a)&&a.sMs>f0&&a.eMs<now-432e5&&!(cu&&cu.start&&a.eMs>cu.start)&&!rs.some(function(r){return a.sMs<r.end&&a.eMs>r.start})&&!gjHas(a,"out"))out.push({mi:i,t:a.sMs,h:"생산 시간 밖의 정지",w:"이 시각에는 생산 기록이 없어 어느 생산에도 더해지지 않았습니다. 일자와 시각을 확인하세요.",s:[a],c:["stops_log",a._id,"out"]});
    if(gjNo(a))no.push(a)});
   rs.forEach(function(r,k){if(r.end<lo)return;var h=(r.end-r.start)/36e5,p=rs[k-1];
-   if(runFull(r)){var n=Math.round(unionMin(v,r.start,r.end)),o=+r.stopMin||0;if(Math.abs(n-o)>=3&&!gjHas(r,"sm:"+n+"/"+o))out.push({mi:i,t:r.start,h:"생산 기록의 정지시간이 정지 이력과 다름",w:"생산 기록 "+fmt(o)+"분 · 정지 이력 합계 "+fmt(n)+"분. 이 생산에 중복이나 날짜가 틀린 정지가 있으면 먼저 고친 뒤 맞추세요.",r:r,n:n,c:["runs_log",r._id,"sm:"+n+"/"+o]})}
+   if(runFull(r)){var n=Math.round(unionMin(v,r.start,r.end)),o=+r.stopMin||0;var fa=v.some(function(x){return gjAhead(x)&&x.sMs<r.end&&x.eMs>r.start});if(Math.abs(n-o)>=3&&!gjHas(r,"sm:"+n+"/"+o))out.push({mi:i,t:r.start,h:"생산 기록의 정지시간이 정지 이력과 다름",w:"생산 기록 "+fmt(o)+"분 · 정지 이력 합계 "+fmt(n)+"분. "+(fa?"이 생산에 날짜가 틀린 정지가 들어 있습니다. 「입력한 때보다 나중 시각의 정지」부터 고치세요.":"이 생산에 중복이나 날짜가 틀린 정지가 있으면 먼저 고친 뒤 맞추세요."),r:r,n:fa?null:n,c:["runs_log",r._id,"sm:"+n+"/"+o]})}
    if(h>24&&!gjHas(r,"h24"))out.push({mi:i,t:r.start,h:"생산이 24시간을 넘음",w:"시작과 종료 일시를 확인하세요.",r:r,c:["runs_log",r._id,"h24"]});
    if(p&&p.end-r.start>=6e4&&!gjHas(r,"ov"))out.push({mi:i,t:r.start,h:"앞 생산과 시간이 겹침",w:"앞 생산은 "+clock(p.end)+"에 끝났습니다. 시작과 종료 일시를 확인하세요.",r:r,c:["runs_log",r._id,"ov"]});
    if(r.rate>0&&h>0&&(+r.produced||0)/h>r.rate*1.05&&!gjHas(r,"cap"))out.push({mi:i,t:r.start,h:"생산 시간에 비해 생산량이 너무 많음",w:"시간당 "+fmt(r.produced/h)+"개로 계산됩니다 (설정 속도 "+fmt(r.rate)+"개). 시작과 종료 일시를 확인하세요.",r:r,c:["runs_log",r._id,"cap"]})})}
@@ -1481,7 +1484,7 @@ function gjWire(){$("gjd").value=GJD;$("gjm").value=GJM;$("gjd").onchange=functi
 function gjFill(){var el=$("gjl");if(!el)return;
  if(!RUNSALL.length&&!SLOGALL.length){el.innerHTML='<div class="empty">기록을 불러오는 중입니다.</div>';$("gjb").innerHTML="";return}
  var q=gjScan(GJD?Date.now()-GJD*864e5:0,GJM);
- el.innerHTML=q.out.length?'<div style="margin:8px 0"><b>확인할 기록 '+q.out.length+'건</b></div>'+q.out.map(function(z){return'<div class="gji"><div class="gjr" style="margin-top:0"><div class="t gjh"><span class="dot" style="background:'+cv(z.mi)+'"></span>'+MC[z.mi]+'호기 · '+z.h+'</div>'+gjBtn(z.c)+'</div><div class="gjw">'+z.w+'</div>'+(z.s?z.s.map(gjStop).join(""):gjRun(z))+'</div>'}).join(""):'<div class="empty">확인할 기록이 없습니다.</div>';
+ el.innerHTML=q.out.length?'<div style="margin:8px 0"><b>확인할 기록 '+q.out.length+'건</b></div>'+q.out.map(function(z){return'<div class="gji"><div class="gjr" style="margin-top:0"><div class="t gjh"><span class="dot" style="background:'+cv(z.mi)+'"></span>'+MC[z.mi]+'호기 · '+z.h+'</div>'+(z.back&&!RRO?'<button data-gj="back" data-c="'+esc(z.back)+'">하루 앞당기기</button>':'')+gjBtn(z.c)+'</div><div class="gjw">'+z.w+'</div>'+(z.s?z.s.map(gjStop).join(""):gjRun(z))+'</div>'}).join(""):'<div class="empty">확인할 기록이 없습니다.</div>';
  var by={};q.no.forEach(function(x){by[x.mi]=(by[x.mi]||0)+1});
  $("gjb").innerHTML=q.no.length?'<div class="note" style="margin-bottom:4px">비어 있거나 「트러블」로만 적힌 정지 '+q.no.length+'건 ('+Object.keys(by).map(function(i){return MC[i]+'호기 '+by[i]}).join(" · ")+')</div>'+q.no.slice(0,GJB).map(function(x){return'<div class="gji"><div class="gjr" style="margin-top:0"><div class="t"><span class="dot" style="background:'+cv(x.mi)+'"></span>'+MC[x.mi]+'호기 · '+clock(x.sMs)+' ~ '+hm(x.eMs)+' · <b>'+fmt(x.min)+'분</b> · '+esc(x.eq||"-")+'</div>'+(RRO?"":'<button data-sedit="'+esc(x._id)+'">원인 입력</button>')+'</div></div>'}).join("")+(q.no.length>GJB?'<button data-gj="more" style="margin-top:8px">'+(q.no.length-GJB)+'건 더 보기</button>':''):'<div class="empty">원인을 적지 않은 정지가 없습니다.</div>'}
 /* 메뉴의 숫자 = 최근 7일에 확인할 기록 수 (원인을 적지 않은 정지는 빼고) */
@@ -1490,6 +1493,10 @@ function gjLive(){clearTimeout(GJT);GJT=setTimeout(function(){gjBadge();gjFill()
 document.addEventListener("click",async function(e){var t=e.target.closest&&e.target.closest("[data-gj]");if(!t)return;var k=t.getAttribute("data-gj");
  if(k==="more"){GJB+=50;gjFill();return}
  if(!RDB||RRO)return;
+ if(k==="back"){if(!t.dataset.sure){t.dataset.sure=1;t.textContent="한 번 더 누르면 저장";return}
+  var s=SLOGALL.filter(function(x){return x._id===t.getAttribute("data-c")})[0];if(!s||!gjAhead(s))return;t.disabled=true;
+  var y=Object.assign({},s),bf=SLOGALL.slice();delete y._id;delete y.gjk;y.sMs-=864e5;y.eMs-=864e5;y.date=runDay(s.mi,y.sMs);
+  try{await RDB.doc("stops_log/"+s._id).set(y);await fixRunStops(s.mi,s.sMs,s.eMs,y.sMs,y.eMs);await doneDelta(s.mi,bf,s._id,y.sMs,y.eMs)}catch(x){t.disabled=false;alert("저장하지 못했습니다. 쓰기 권한을 확인하세요.")}return}
  if(k==="fit"){if(!t.dataset.sure){t.dataset.sure=1;t.textContent="한 번 더 누르면 저장";return}
   var r=RUNSALL.filter(function(x){return x._id===t.getAttribute("data-c")})[0];if(!r||!runFull(r))return;var c=Object.assign({},r);delete c._id;c.stopMin=Math.round(unionMin(SLOGALL.filter(function(x){return x.mi===r.mi}),r.start,r.end));t.disabled=true;
   try{await RDB.doc("runs_log/"+r._id).set(c)}catch(x){t.disabled=false;alert("저장하지 못했습니다. 쓰기 권한을 확인하세요.")}return}
@@ -1874,7 +1881,9 @@ function editStop(id){
  editBox("정지 기록 수정 · "+(x.mc||""),[{l:"일자",t:"date",v:x.date},{l:"시작",t:"time",v:x.st},{l:"종료",t:"time",v:x.en},{l:"설비",v:x.eq,list:"eql"},{l:"위치",v:x.loc},{l:"문제점",v:x.prob,list:"cauL"},{l:"조치",v:x.act},{l:"코드 (비우면 자동 추천 "+scSug(x)+" "+scName(scSug(x))+")",opts:[""].concat(SCODE.map(function(c){return c[0]+" "+c[1]})),v:x.code?x.code+" "+scName(+x.code):""}],async function(v){
   if(!v[0]||!v[1]||!v[2])return"일자, 시작, 종료 시각을 입력하세요.";if(!v[3])return"설비를 입력하세요.";
   var a=mkMs(v[0],v[1]),b=mkMs(v[0],v[2]);if(b<=a)b+=86400000;
-  if(v[0]===x.date&&x.sMs&&x.st){var off=Math.round((x.sMs-mkMs(x.date,x.st))/86400000)*86400000;a+=off;b+=off}
+  if(v[0]===x.date&&x.sMs&&x.st){if(v[1]===x.st){var off=Math.round((x.sMs-mkMs(x.date,x.st))/86400000)*86400000;a+=off;b+=off}
+   else{var du=b-a,rn=RUNSALL.filter(function(r){return r.mi===x.mi&&r.end&&x.sMs>=r.start&&x.sMs<=r.end})[0]||RUNMAP[MC[x.mi]],inr=function(t){return rn&&rn.start&&t>=rn.start&&t<=(rn.end||Infinity)?0:1},cs=[a,a+86400000].filter(function(t){return t+du<=Date.now()+1800000}).sort(function(p,q){return inr(p)-inr(q)||Math.abs(p-x.sMs)-Math.abs(q-x.sMs)});if(cs.length)a=cs[0];b=a+du}}
+  if((Math.abs(a-x.sMs)>=60000||Math.abs(b-x.eMs)>=60000)&&b>Date.now()+1800000)return"끝난 시각이 지금보다 늦습니다. 일자와 시각을 확인하세요.";
   var n=Object.assign({},x);delete n._id;n.date=x.mi!=null?runDay(x.mi,a):dkey(a);n.st=hm(a);n.en=hm(b);n.sMs=a;n.eMs=b;n.min=Math.max(1,Math.round((b-a)/60000));n.eq=v[3].slice(0,40);n.loc=(v[4]||"-").slice(0,80);n.prob=v[5].slice(0,160);n.act=v[6].slice(0,160);n.code=parseInt(v[7],10)||0;
   if((Math.abs(a-x.sMs)>=60000||Math.abs(b-x.eMs)>=60000)&&!longOk(a,b))return"저장하지 않았습니다. 시작과 종료 시각을 확인하세요.";
   if(Math.abs(a-x.sMs)>=60000||Math.abs(b-x.eMs)>=60000)delete n.gjk;
