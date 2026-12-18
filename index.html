@@ -747,6 +747,7 @@ nav.tabs .mcs a.on{border-color:var(--accent)}
 .emod .eb{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 14px}
 .bar label{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:13px}
+#pbar button:disabled{opacity:.3;cursor:default}
 select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 9px;min-width:0}
 select:focus-visible,input:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 button{font:inherit;cursor:pointer;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
@@ -849,11 +850,13 @@ svg .grid line{stroke:var(--line)}
 <div class="scrim" id="scrim"></div>
 <nav class="tabs" id="tabs" aria-label="메뉴"></nav><datalist id="cauL"><option value="제품 걸림"><option value="포장재 이상"><option value="센서 오류"><option value="조정 불량"><option value="상류 공급 부족"><option value="원인 미상"></datalist>
 <div class="bar" id="pbar">
+ <button type="button" id="pprev" style="min-width:38px;padding:6px 10px;font-size:15px;line-height:1" title="이전 날 (기간)" aria-label="이전 기간">◀</button>
  <label>기간
   <select id="pre">
    <option value="td" selected>오늘</option><option value="yd">어제</option><option value="m0">이번 달</option><option value="m1">지난 달</option><option value="m3">최근 3개월</option>
    <option value="y0">올해</option><option value="m12">최근 12개월</option><option value="all">전체 (2021~)</option><option value="cu">직접 지정</option>
   </select></label>
+ <button type="button" id="pnext" style="min-width:38px;padding:6px 10px;font-size:15px;line-height:1" title="다음 날 (기간)" aria-label="다음 기간">▶</button>
  <span id="cu" class="hide"><input type="date" id="d1" aria-label="시작일"> ~ <input type="date" id="d2" aria-label="종료일"></span>
  <span class="note" id="prng"></span>
 </div>
@@ -882,6 +885,23 @@ var LY=Math.floor(LAST/10000),LM=Math.floor(LAST/100)%100;
 var PER={f:0,t:0};
 function mkd(y,m,d){return y*10000+m*100+d}
 function monthAdd(y,m,k){var t=y*12+(m-1)+k;return[Math.floor(t/12),t%12+1]}
+/* 기간 화살표: 하루면 하루씩, 달 단위면 같은 개월 수만큼, 그 밖이면 같은 일수만큼 이동 (오늘 뒤로는 안 감) */
+function ymdD(n){return new Date(Math.floor(n/10000),Math.floor(n/100)%100-1,n%100)}
+function dYmd(d){return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+function perMove(k){
+ var v=$("pre").value,a=PER.f,b=PER.t,td=runYmd(Date.now());if(v==="all"||!a||!b)return null;
+ if(a===b){var d=ymdD(a);d.setDate(d.getDate()+k);var n=dYmd(d);return n>td?null:[n,n]}
+ if(a%100===1&&(b%100===31||dYmd(new Date(Math.floor(b/10000),Math.floor(b/100)%100,0))===b)){
+  var ay=Math.floor(a/10000),am=Math.floor(a/100)%100,by=Math.floor(b/10000),bm=Math.floor(b/100)%100,c=(by*12+bm)-(ay*12+am)+1;
+  var s0=monthAdd(ay,am,k*c),e0=monthAdd(by,bm,k*c),f=mkd(s0[0],s0[1],1);if(f>td)return null;
+  return[f,dYmd(new Date(e0[0],e0[1],0))]}
+ var len=Math.round((ymdD(b)-ymdD(a))/864e5)+1,x=ymdD(a),y=ymdD(b);x.setDate(x.getDate()+k*len);y.setDate(y.getDate()+k*len);var f2=dYmd(x);return f2>td?null:[f2,dYmd(y)]}
+function perGo(k){var r=perMove(k);if(!r)return;var td=runYmd(Date.now()),yd=new Date();yd.setDate(yd.getDate()-1);
+ if(r[0]===r[1]&&r[0]===td)$("pre").value="td";
+ else if(r[0]===r[1]&&r[0]===runYmd(yd.getTime()))$("pre").value="yd";
+ else{$("pre").value="cu";$("d1").value=iso(r[0]);$("d2").value=iso(r[1])}
+ setPer();route()}
+function perBtns(){var p=$("pprev"),n=$("pnext");if(!p||!n)return;p.disabled=!perMove(-1);n.disabled=!perMove(1)}
 function setPer(){
  var v=$("pre").value,a,b;
  if(v==="td"){a=b=runYmd(Date.now())}
@@ -897,7 +917,7 @@ function setPer(){
  LEADD=a===b&&a!==runYmd(Date.now())&&a<runYmd(Date.now())?iso(a):"";
  PER.f=a;PER.t=b;needOld(a);
  $("cu").classList.toggle("hide",v!=="cu");
- $("prng").textContent=dstr(a)+" ~ "+dstr(Math.min(b,Math.max(LAST,runYmd(Date.now()))));
+ $("prng").textContent=dstr(a)+" ~ "+dstr(Math.min(b,Math.max(LAST,runYmd(Date.now()))));perBtns();
 }
 function agg(mc,a,b){
  var o={q:0,run:0,s:0,c:0,days:{},n:0};
@@ -2835,7 +2855,7 @@ function enh24(root){
 }
 enh24(document);new MutationObserver(function(ms){ms.forEach(function(m){Array.prototype.forEach.call(m.addedNodes,function(n){if(n.nodeType===1)enh24(n)})})}).observe(document.body,{childList:true,subtree:true});
 
-$("pre").onchange=function(){setPer();route()};
+$("pre").onchange=function(){setPer();route()};$("pprev").onclick=function(){perGo(-1)};$("pnext").onclick=function(){perGo(1)};
 $("d1").onchange=$("d2").onchange=function(){setPer();route()};
 window.addEventListener("hashchange",function(){window.scrollTo(0,0);route()});
 $("mbtn").onclick=function(){menu(!$("tabs").classList.contains("open"))};$("scrim").onclick=function(){menu(false)};
