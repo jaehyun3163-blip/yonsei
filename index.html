@@ -2,6 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="portal-build" content="20261218143244">
+<meta name="portal-build" content="20261218143202">
+<meta name="portal-build" content="20261218142820">
 <script>
 /* 저장소(shim): claude.ai 밖에서 열 때만 동작.
    FB에 Firebase 설정을 넣으면 Firestore에 저장(여러 사람 실시간 공유),
@@ -1568,6 +1571,44 @@ document.addEventListener("click",async function(e){var t=e.target.closest&&e.ta
  var x=RUNSALL.filter(function(r){return r._id===t.getAttribute("data-trmv")})[0];if(!x)return;var n=Object.assign({},x);delete n._id;n.trial=true;t.disabled=true;
  try{await RDB.doc("runs_log/"+x._id).set(n)}catch(z){t.disabled=false;alert("저장하지 못했습니다. 쓰기 권한을 확인하세요.")}});
 
+/* ==== 2026-12-18 새 버전 알림: GitHub에 새 index.html이 올라오면 알림창 → 「확인」 누르면 바로 새로고침 ====
+   업로드 파일 맨 앞의 <meta name="portal-build">(만들 때마다 바뀜)를 몇 분마다 앞부분 4KB만 받아 비교 */
+(function(){
+ try{if(/[?&]v=\d+/.test(location.search)){var q=location.search.replace(/([?&])v=\d+(&|$)/,"$1").replace(/[?&]$/,"");history.replaceState(null,"",location.pathname+q+location.hash)}}catch(e){}
+ var mm=document.querySelector('meta[name="portal-build"]'),B=mm&&mm.content||"";
+ if(!B||!window.__GH||typeof fetch!=="function")return;
+ var busy=false,last=0,shown=false,snooze=0;
+ async function head(){var r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store",credentials:"omit",headers:{Range:"bytes=0-4095"}});
+  if(!r.ok)return"";var t="";
+  if(r.body&&r.body.getReader){var rd=r.body.getReader(),dc=new TextDecoder();while(t.length<4096){var c=await rd.read();if(c.done)break;t+=dc.decode(c.value,{stream:true})}try{rd.cancel()}catch(e){}}
+  else t=(await r.text()).slice(0,4096);
+  var m=t.match(/<meta name="portal-build" content="(\d+)"/);return m?m[1]:""}
+ async function chk(){if(busy||shown||Date.now()<snooze||document.hidden||Date.now()-last<60000)return;last=Date.now();busy=true;
+  try{var nb=await head();if(nb&&nb!==B)show(nb)}catch(e){}busy=false}
+ function go(nb){var q=location.search.replace(/([?&])v=\d+(&|$)/,"$1").replace(/[?&]$/,"");location.replace(location.pathname+(q?q+"&":"?")+"v="+nb+location.hash)}
+ function show(nb){shown=true;var d=document.createElement("div");d.id="verbox";d.setAttribute("role","alertdialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-labelledby","vert");
+  d.style.cssText="position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px";
+  d.innerHTML='<div style="background:var(--card);color:var(--ink);border-radius:12px;max-width:380px;width:100%;padding:20px 20px 16px;box-shadow:0 10px 40px rgba(0,0,0,.3)"><div id="vert" style="font-weight:700;font-size:17px;margin-bottom:6px">포털이 새 버전으로 바뀌었습니다</div><div style="font-size:14px;margin-bottom:4px">「확인」을 누르면 화면이 새로고침됩니다.</div><div class="note" style="margin-bottom:14px">입력하던 내용이 있으면 먼저 저장한 뒤 누르세요.</div><div style="display:flex;gap:8px;justify-content:flex-end"><button id="verlater">5분 뒤에</button><button id="verok" class="pri">확인</button></div></div>';
+  document.body.appendChild(d);var ok=document.getElementById("verok");ok.focus();
+  ok.onclick=function(){ok.disabled=true;ok.textContent="새로고침 중…";go(nb)};
+  document.getElementById("verlater").onclick=function(){d.remove();shown=false;snooze=Date.now()+300000}}
+ window.__verChk=function(){last=0;snooze=0;return chk()};
+ setTimeout(chk,30000);setInterval(chk,300000);
+ document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});window.addEventListener("focus",chk);
+})();
+/* ==== 2026-12-18 날짜가 바뀌면 자동 새로고침: 자정이 지나고, 10분 동안 아무도 만지지 않았고, 입력 중인 칸·열린 창이 없을 때만 ==== */
+(function(){
+ if(!window.__GH)return;
+ var day=new Date().toDateString(),act=Date.now();
+ ["pointerdown","keydown","input","change","wheel","touchstart"].forEach(function(e){document.addEventListener(e,function(ev){act=Date.now();var t=ev.target;if((e==="input"||e==="change")&&t&&ev.isTrusted&&/^(INPUT|TEXTAREA)$/.test(t.tagName))t.__typed=1},{passive:true,capture:true})});
+ function busy(){var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return true;
+  if(document.getElementById("emod")||document.getElementById("verbox"))return true;
+  /* 사람이 직접 친 칸에 글자가 남아 있으면 입력 중으로 봄 (저장하면 칸이 비거나 화면이 다시 그려져 풀림) */
+  return[].some.call(document.querySelectorAll("input,textarea"),function(x){return x.__typed&&(x.type==="checkbox"||x.type==="radio"?x.checked:x.value!=="")})}
+ function tick(){if(new Date().toDateString()===day)return;if(!document.hidden&&Date.now()-act<6e5)return;if(busy())return;location.reload()}
+ setInterval(tick,60000);document.addEventListener("visibilitychange",function(){if(!document.hidden)tick()});
+ window.__dayTick=function(d,idle){if(d)day=d;if(idle)act=0;tick()};
+})();
 function route(){
  var hs=(location.hash||"#home").slice(1),main=$("main"),mtabs=[["home","전체 현황"],["daily","일일현황보고"],["maint-log","정비 이력"],["pm","예방정비"],["stops","정지 이력"],["edits","수정 이력"],["check","기록 점검"],["parts","부품 재고"],["pchg","부품 교체 내역"],["pcyc","부품 교체 주기"],["matc","부자재 변경"],["links","바로가기"],["trial","시생산"]];if(window.__GH)mtabs.splice(5,0,["volume","용량 관리"]);var tabs=mtabs.concat(MC.map(function(n,i){return["mc-"+n.toLowerCase(),n+"호기",i]}));
  if(!tabs.some(function(t){return t[0]===hs}))hs="home";CM=hs.indexOf("mc-")===0?MC.indexOf(hs.slice(3).toUpperCase()):-1;
