@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="portal-build" content="20261221091434">
+<meta name="portal-build" content="20261221091356">
 <meta name="portal-build" content="20261221080258">
 <meta name="portal-build" content="20261221075116">
 <meta name="portal-build" content="20261221074943">
@@ -739,7 +741,7 @@ nav.tabs .mcs a.on{border-color:var(--accent)}
 @media (min-width:1100px){
  nav.tabs{transform:none;visibility:visible;transition:none;width:220px;box-shadow:none;z-index:4}
  nav.tabs.open{box-shadow:none}
- nav.tabs a{padding:5px 12px}
+ nav.tabs a{padding:4px 12px}
  nav.tabs .cat{padding:9px 12px 2px}
  nav.tabs .mh{padding:0 10px 4px}
  body{padding-left:calc(220px + 28px)}
@@ -1614,8 +1616,14 @@ document.addEventListener("click",async function(e){var t=e.target.closest&&e.ta
 })();
 /* ==== 2026-12-21 특이 현상 추적: 호기마다 이상 현상을 「건」으로 만들고, 일어날 때마다 발생 기록을 쌓음
    저장: crew 컬렉션의 iss_ 문서 (규칙 변경 없음), 사진: mat_imgs (부자재 사진과 같은 곳) ==== */
-var ISS=[],ISSF=null;
-(function(){var s=document.createElement("style");s.textContent=".hiss{color:var(--warn);font-weight:600;margin-top:2px}.issb{border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:10px;padding:10px 12px;margin-top:10px}.issb.cl{border-left-color:var(--good)}.issb h3{margin:0;font-size:16px}.isst{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.isst th,.isst td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}.isst td.n{white-space:nowrap}.issf{border:2px solid var(--accent);border-radius:10px;padding:10px 12px;margin:8px 0}.issf label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute);margin-bottom:8px}.issf textarea{font:inherit;padding:6px 8px;min-height:54px}.issf .row{display:flex;gap:8px;flex-wrap:wrap}.issf .row label{flex:1;min-width:140px}.isspill{display:inline-block;border:1px solid;border-radius:999px;padding:0 8px;font-size:12px;font-weight:700;margin-left:6px}.isssum{font-size:13px;margin-top:4px}";document.head.appendChild(s)})();
+var ISS=[],ISSF=null,ISFM=-1,ISFS="open";
+function issAllPage(){return'<div class="card"><h2>특이 현상 추적 · 전체 호기</h2><div class="note">각 호기 화면의 「특이 현상 추적」을 한곳에 모았습니다. 여기서도 새 건 등록, 발생 기록 추가, 종결을 할 수 있습니다.</div>'
+ +'<div class="bar" style="margin:8px 0 0"><label>호기<select id="isfm"><option value="-1">전체</option>'+MC.map(function(n,i){return'<option value="'+i+'"'+(ISFM===i?" selected":"")+'>'+n+'호기</option>'}).join("")+'</select></label><label>상태<select id="isfs"><option value="open"'+(ISFS==="open"?" selected":"")+'>추적 중</option><option value="closed"'+(ISFS==="closed"?" selected":"")+'>종결</option><option value="all"'+(ISFS==="all"?" selected":"")+'>전체</option></select></label></div>'
+ +'<div id="issform"></div><div id="isslist"></div></div>'}
+function issAllWire(){var r=function(){ISFM=+$("isfm").value;ISFS=$("isfs").value;var L=$("isslist");if(L)L.dataset.h="";issPaint()};$("isfm").onchange=r;$("isfs").onchange=r}
+function issLast(x){var e=issEv(x);return e.length?e[e.length-1].t:(x.created||0)}
+function issGap(x){var e=issEv(x),n=e.length;if(n<2)return"-";var dd=(e[n-1].t-e[0].t)/(n-1)/864e5;return dd<1?(Math.round(dd*24*10)/10)+"시간":(Math.round(dd*10)/10)+"일"}
+(function(){var s=document.createElement("style");s.textContent=".hiss{color:var(--warn);font-weight:600;margin-top:2px}.issb{border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:10px;padding:10px 12px;margin-top:10px}.issb.cl{border-left-color:var(--good)}.issb h3{margin:0;font-size:16px}.isst{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.isst th,.isst td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}.isst td.n{white-space:nowrap}.issf{border:2px solid var(--accent);border-radius:10px;padding:10px 12px;margin:8px 0}.issf label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute);margin-bottom:8px}.issf textarea{font:inherit;padding:6px 8px;min-height:54px}.issf .row{display:flex;gap:8px;flex-wrap:wrap}.issf .row label{flex:1;min-width:140px}.isspill{display:inline-block;border:1px solid;border-radius:999px;padding:0 8px;font-size:12px;font-weight:700;margin-left:6px}.isssum{font-size:13px;margin-top:4px}.isst .dot,.issb .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:0}";document.head.appendChild(s)})();
 function issOf(i){return ISS.filter(function(x){return x.mi===i})}
 function issEv(x){return(x.ev||[]).slice().sort(function(a,b){return a.t-b.t})}
 function issHrs(v){return v==null||isNaN(v)?"-":(Math.round(v*10)/10).toLocaleString("ko-KR",{minimumFractionDigits:1,maximumFractionDigits:1})+"시간"}
@@ -1628,7 +1636,7 @@ function issSum(x){var e=issEv(x),n=e.length;if(!n)return"아직 발생 기록�
   var hs=e.map(function(z){return z.cum}).filter(function(v){return v!=null&&!isNaN(v)});if(hs.length>1){var g=(hs[hs.length-1]-hs[0])/(hs.length-1);if(g>0)s+=" · 가동 <b>약 "+fmt(g)+"시간</b>마다"}}
  var last=e[n-1].t,ago=(Date.now()-last)/864e5;s+=" · 마지막 발생 후 "+(ago<1?Math.max(0,Math.round(ago*24))+"시간":Math.floor(ago)+"일");return s}
 function issBox(x){var cl=x.st==="closed",e=issEv(x),id=esc(x._id);
- var h='<div class="issb'+(cl?" cl":"")+'"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><h3>'+esc(x.title||"특이 현상")+'</h3><span class="isspill" style="color:'+(cl?"var(--good)":"var(--warn)")+'">'+(cl?"종결":"추적 중")+'</span><span class="note">'+issD(x.created||x.ts||Date.now())+' 등록</span></div>';
+ var h='<div class="issb'+(cl?" cl":"")+'" id="ib-'+id+'"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><h3>'+(CM<0?'<span class="dot" style="background:'+cv(x.mi)+'"></span>'+esc(MC[x.mi]||"?")+'호기 · ':'')+esc(x.title||"특이 현상")+'</h3><span class="isspill" style="color:'+(cl?"var(--good)":"var(--warn)")+'">'+(cl?"종결":"추적 중")+'</span><span class="note">'+issD(x.created||x.ts||Date.now())+' 등록</span></div>';
  h+='<div class="isssum">'+issSum(x)+'</div>';
  if(x.cause||x.result)h+='<div class="note" style="margin-top:4px;color:var(--ink)">'+(x.cause?'<b>원인</b> '+esc(x.cause):'')+(x.cause&&x.result?' · ':'')+(x.result?'<b>결론·대책</b> '+esc(x.result):'')+'</div>';
  if(e.length)h+='<div class="tw"><table class="isst"><tr><th>#</th><th>일시</th><th>누적 가동</th><th>제품</th><th>위치·부위</th><th>내용</th><th>조치</th><th>담당</th><th>사진</th>'+(RRO?'':'<th></th>')+'</tr>'+e.map(function(v,k){var im=v.imgs||[];
@@ -1637,17 +1645,23 @@ function issBox(x){var cl=x.st==="closed",e=issEv(x),id=esc(x._id);
  return h+'</div>'}
 function issPaint(){
  for(var i=0;i<6;i++){var he=$("hiss"+i);if(!he)continue;var op=issOf(i).filter(function(x){return x.st!=="closed"}),t=op.length?"🔎 특이 현상 추적 중 "+op.length+"건 · "+op.map(function(x){return(x.title||"")+" "+(x.ev||[]).length+"회"}).join(", "):"";if(he.textContent!==t){he.textContent=t;he.title=t}}
- var L=$("isslist");if(!L||CM<0)return;var a=issOf(CM).sort(function(p,q){return(q.created||0)-(p.created||0)}),op=a.filter(function(x){return x.st!=="closed"}),cl=a.filter(function(x){return x.st==="closed"});
+ var L=$("isslist");if(!L)return;if(CM<0){issAllList(L);return}var a=issOf(CM).sort(function(p,q){return(q.created||0)-(p.created||0)}),op=a.filter(function(x){return x.st!=="closed"}),cl=a.filter(function(x){return x.st==="closed"});
  var h='<div class="note">볼트 파손처럼 반복되거나 이상한 현상을 「건」으로 만들고, 일어날 때마다 발생 기록을 쌓습니다. 누적 가동시간과 그때 생산하던 제품은 자동으로 채웁니다. 부러진 단면처럼 원인을 알 수 있는 사진을 같이 남겨 주세요.</div>'
   +(RRO?'':'<div class="bar" style="margin:8px 0 0"><button type="button" class="pri" data-iss="new">+ 새 특이 현상 등록</button></div>')
   +(op.length?op.map(issBox).join(""):'<div class="note" style="margin-top:8px">추적 중인 특이 현상이 없습니다.</div>')
   +(cl.length?'<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">종결된 특이 현상 ('+cl.length+'건)</summary>'+cl.map(issBox).join("")+'</details>':'');
  if(L.dataset.h!==h){var od=L.querySelector("details"),wasOpen=od&&od.open;L.dataset.h=h;L.innerHTML=h;if(wasOpen){var nd=L.querySelector("details");if(nd)nd.open=true}}
  mcImgFill(L)}
+function issAllList(L){var a=ISS.filter(function(x){return(ISFM<0||x.mi===ISFM)&&(ISFS==="all"||(ISFS==="closed")===(x.st==="closed"))}).sort(function(p,q){return x0(p)-x0(q)||issLast(q)-issLast(p)});function x0(x){return x.st==="closed"?1:0}
+ var tot=ISS.filter(function(x){return x.st!=="closed"}),cnt=MC.map(function(n,i){var k=tot.filter(function(x){return x.mi===i}).length;return k?n+" "+k+"건":""}).filter(Boolean);
+ var h=(RRO?'':'<div class="bar" style="margin:8px 0 0"><button type="button" class="pri" data-iss="new">+ 새 특이 현상 등록</button></div>')
+  +'<div class="isssum" style="margin-top:8px">추적 중 <b>'+tot.length+'건</b>'+(cnt.length?' ('+cnt.join(", ")+')':'')+'</div>'
+  +(a.length?'<div class="tw"><table class="isst"><tr><th>호기</th><th>현상</th><th>상태</th><th class="n">발생</th><th>최근 발생</th><th>평균 간격</th><th>원인</th></tr>'+a.map(function(x){var e=issEv(x),l=e.length?e[e.length-1]:null;return'<tr><td class="n"><span class="dot" style="background:'+cv(x.mi)+'"></span>'+esc(MC[x.mi]||"?")+'호기</td><td><a href="#ib-'+esc(x._id)+'" data-iss="go|'+esc(x._id)+'">'+esc(x.title||"특이 현상")+'</a></td><td class="n" style="color:'+(x.st==="closed"?"var(--good)":"var(--warn)")+';font-weight:700">'+(x.st==="closed"?"종결":"추적 중")+'</td><td class="n">'+e.length+'회</td><td class="n">'+(l?issD(l.t).slice(2)+" "+hm(l.t):"-")+'</td><td class="n">'+issGap(x)+'</td><td>'+esc(x.cause||"")+'</td></tr>'}).join("")+'</table></div>'+a.map(issBox).join(""):'<div class="note" style="margin-top:8px">'+(ISFS==="closed"?"종결된":ISFS==="open"?"추적 중인":"등록된")+' 특이 현상이 없습니다.</div>');
+ if(L.dataset.h!==h){L.dataset.h=h;L.innerHTML=h}mcImgFill(L)}
 function issFind(id){return ISS.filter(function(x){return x._id===id})[0]}
 function issForm(){var F=$("issform");if(!F)return;if(!ISSF){F.innerHTML="";return}var o=ISSF,x=o.iid?issFind(o.iid):null,now=Date.now(),by="";try{by=localStorage.getItem("issBy")||""}catch(e){}
- F.innerHTML='<div class="issf"><b>'+(x?esc(x.title)+' · 발생 기록 추가':'새 특이 현상 등록')+'</b>'
-  +(x?'':'<label style="margin-top:8px">현상 이름 (한 줄로)<input id="isti" maxlength="60" placeholder="예: 충진부 고정 볼트 파손 반복"></label>')
+ F.innerHTML='<div class="issf"><b>'+(x?esc(MC[x.mi]||"")+'호기 · '+esc(x.title)+' · 발생 기록 추가':'새 특이 현상 등록')+'</b>'
+  +(x||CM>=0?'':'<label style="margin-top:8px">호기<select id="ismi"><option value="">선택</option>'+MC.map(function(n,i){return'<option value="'+i+'"'+(ISFM===i?' selected':'')+'>'+n+'호기</option>'}).join("")+'</select></label>')+(x?'':'<label style="margin-top:8px">현상 이름 (한 줄로)<input id="isti" maxlength="60" placeholder="예: 충진부 고정 볼트 파손 반복"></label>')
   +'<div class="row" style="margin-top:8px"><label>일자<input type="date" id="isdt" value="'+dkey(now)+'" max="'+dkey(now)+'"></label><label>시각<input type="time" id="istm" value="'+hm(now)+'"></label><label>담당자<input id="iswh" maxlength="20" value="'+esc(by)+'"></label></div>'
   +'<label>위치·부위<input id="islo" maxlength="80" placeholder="예: 충진부 ○○ 고정 볼트 M8×20 · 나사부에서 부러짐"></label>'
   +'<label>내용 (무엇을 보았는지 · 어떻게 발견했는지)<textarea id="iswt" maxlength="400" placeholder="예: 정지 후 점검 중 볼트 머리가 떨어져 있는 것을 발견"></textarea></label>'
@@ -1656,7 +1670,7 @@ function issForm(){var F=$("issform");if(!F)return;if(!ISSF){F.innerHTML="";retu
   +'<div class="bar" style="margin:10px 0 0;align-items:center"><button type="button" class="pri" data-iss="save">저장</button><button type="button" data-iss="cancel">취소</button><span class="note" id="ismsg"></span></div></div>';
  $("isfile").onchange=function(){var fs=[].slice.call(this.files||[]);this.value="";issAddFiles(fs)};
  var f0=$("isti")||$("islo");if(f0)f0.focus();if(o.vals){Object.keys(o.vals).forEach(function(k){var e=$(k);if(e)e.value=o.vals[k]})}}
-function issRead(){if(!ISSF)return;var v={};["isti","isdt","istm","iswh","islo","iswt","isac"].forEach(function(k){var e=$(k);if(e)v[k]=e.value});ISSF.vals=v}
+function issRead(){if(!ISSF)return;var v={};["ismi","isti","isdt","istm","iswh","islo","iswt","isac"].forEach(function(k){var e=$(k);if(e)v[k]=e.value});ISSF.vals=v}
 async function issAddFiles(fs){if(!ISSF)return;issRead();var m=$("ismsg"),n=0,bad=0;
  for(var i=0;i<fs.length;i++){var f=fs[i];if(!f||!/^image\//.test(f.type))continue;if(ISSF.imgs.length>=6){if(m)m.textContent="사진은 6장까지 붙일 수 있습니다.";break}
   if(m)m.textContent="사진 줄이는 중…";try{var r=await mcShrink(f),id="is"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);MCIMG[id]=r.data;ISSF.imgs.push({id:id,w:r.w,h:r.h});n++}catch(e){bad++}}
@@ -1664,23 +1678,25 @@ async function issAddFiles(fs){if(!ISSF)return;issRead();var m=$("ismsg"),n=0,ba
 document.addEventListener("paste",function(ev){if(!ISSF||!$("issform")||!ev.clipboardData)return;var fs=[].slice.call(ev.clipboardData.files||[]).filter(function(f){return/^image\//.test(f.type)});if(fs.length){ev.preventDefault();issAddFiles(fs)}});
 async function issSave(btn){var o=ISSF;if(!o||RRO||!RDB)return;issRead();var v=o.vals,m=$("ismsg"),x=o.iid?issFind(o.iid):null;
  if(o.iid&&!x){m.textContent="이 특이 현상이 삭제되었습니다.";return}
+ var mi=x?x.mi:(CM>=0?CM:(v.ismi===""||v.ismi==null?-1:+v.ismi));if(!(mi>=0&&mi<MC.length)){m.textContent="호기를 고르세요.";return}
  var ti=(v.isti||"").trim();if(!x&&!ti){m.textContent="현상 이름을 입력하세요.";return}
  if(!v.isdt||!v.istm){m.textContent="일자와 시각을 입력하세요.";return}var t=mkMs(v.isdt,v.istm);if(isNaN(t)){m.textContent="일자와 시각을 확인하세요.";return}if(t>Date.now()+3e5){m.textContent="발생 시각이 지금보다 늦습니다. 시각을 확인하세요.";return}
  var wt=(v.iswt||"").trim();if(!wt&&!(v.islo||"").trim()){m.textContent="위치·부위나 내용 중 하나는 적어 주세요.";return}
- var iid=x?x._id:"iss_"+MC[CM]+"_"+Date.now().toString(36),eid="e"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+ var iid=x?x._id:"iss_"+MC[mi]+"_"+Date.now().toString(36),eid="e"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
  btn.disabled=true;
  for(var q=0;q<o.imgs.length;q++){m.textContent="사진 저장 중… ("+(q+1)+"/"+o.imgs.length+")";try{await RDB.doc("mat_imgs/"+o.imgs[q].id).set({mat:iid,data:MCIMG[o.imgs[q].id],w:o.imgs[q].w,h:o.imgs[q].h,ts:Date.now()})}catch(e){btn.disabled=false;m.textContent="사진을 저장하지 못했습니다. 인터넷 연결을 확인하세요.";return}}
  var who=(v.iswh||"").trim().slice(0,20);try{localStorage.setItem("issBy",who)}catch(e){}
- var ev={id:eid,t:t,loc:(v.islo||"").trim().slice(0,80),what:wt.slice(0,400),act:(v.isac||"").trim().slice(0,300),who:who,imgs:o.imgs.map(function(z){return{id:z.id,w:z.w,h:z.h}}),cum:issCum(CM,t),item:issItem(CM,t).slice(0,80),at:Date.now()};
- var doc=x?Object.assign({},x):{kind:"iss",mi:CM,mc:MC[CM]+"호기",title:ti.slice(0,60),st:"open",created:Date.now(),cause:"",result:""};delete doc._id;doc.ev=(doc.ev||[]).concat([ev]);doc.ts=Date.now();
+ var ev={id:eid,t:t,loc:(v.islo||"").trim().slice(0,80),what:wt.slice(0,400),act:(v.isac||"").trim().slice(0,300),who:who,imgs:o.imgs.map(function(z){return{id:z.id,w:z.w,h:z.h}}),cum:issCum(mi,t),item:issItem(mi,t).slice(0,80),at:Date.now()};
+ var doc=x?Object.assign({},x):{kind:"iss",mi:mi,mc:MC[mi]+"호기",title:ti.slice(0,60),st:"open",created:Date.now(),cause:"",result:""};delete doc._id;doc.ev=(doc.ev||[]).concat([ev]);doc.ts=Date.now();
  m.textContent="저장 중…";
  try{await RDB.doc("crew/"+iid).set(doc);ISSF=null;issForm();var f=$("issform");if(f)f.innerHTML='<div class="note" style="color:var(--good);font-weight:600;margin:6px 0">저장했습니다.</div>'}catch(e){btn.disabled=false;m.textContent="저장하지 못했습니다. 쓰기 권한을 확인하세요."}}
 async function issPut(x){var d=Object.assign({},x);delete d._id;d.ts=Date.now();await RDB.doc("crew/"+x._id).set(d)}
 function issDelImgs(a){(a||[]).forEach(function(z){try{Promise.resolve(RDB.doc("mat_imgs/"+z.id).delete()).catch(function(){})}catch(e){}})}
 document.addEventListener("click",async function(ev){var b=ev.target.closest&&ev.target.closest("[data-iss]");if(!b)return;var p=b.getAttribute("data-iss").split("|"),k=p[0],x=p[1]&&issFind(p[1]);
  if(k==="v"){ev.preventDefault();var e0=x&&(x.ev||[]).filter(function(z){return z.id===p[2]})[0];if(e0)mcView({title:(x.title||"특이 현상")+" · "+issD(e0.t)+" "+hm(e0.t),imgs:e0.imgs||[]});return}
+ if(k==="go"){ev.preventDefault();var g=$("ib-"+p[1]);if(g&&g.scrollIntoView)g.scrollIntoView({behavior:"smooth",block:"start"});return}
  if(RRO||!RDB)return;
- if(k==="new"||k==="add"){if(CM<0)return;ISSF={iid:k==="add"?p[1]:null,imgs:[]};issForm();var F=$("issform");if(F&&F.scrollIntoView)F.scrollIntoView({block:"nearest"});return}
+ if(k==="new"||k==="add"){ISSF={iid:k==="add"?p[1]:null,imgs:[]};issForm();var F=$("issform");if(F&&F.scrollIntoView)F.scrollIntoView({block:"nearest"});return}
  if(k==="cancel"){ISSF=null;issForm();return}
  if(k==="pick"){var fi=$("isfile");if(fi)fi.click();return}
  if(k==="px"){issRead();if(ISSF){ISSF.imgs.splice(+p[1],1);issForm()}return}
@@ -1702,16 +1718,16 @@ document.addEventListener("click",async function(ev){var b=ev.target.closest&&ev
   try{await RDB.doc("crew/"+x._id).delete();(x.ev||[]).forEach(function(z){issDelImgs(z.imgs)})}catch(er){alert("지우지 못했습니다.")}return}
 });
 function route(){
- var hs=(location.hash||"#home").slice(1),main=$("main"),mtabs=[["home","전체 현황"],["daily","일일현황보고"],["maint-log","정비 이력"],["pm","예방정비"],["stops","정지 이력"],["edits","수정 이력"],["check","기록 점검"],["parts","부품 재고"],["pchg","부품 교체 내역"],["pcyc","부품 교체 주기"],["matc","부자재 변경"],["links","바로가기"],["trial","시생산"]];if(window.__GH)mtabs.splice(5,0,["volume","용량 관리"]);var tabs=mtabs.concat(MC.map(function(n,i){return["mc-"+n.toLowerCase(),n+"호기",i]}));
+ var hs=(location.hash||"#home").slice(1),main=$("main"),mtabs=[["home","전체 현황"],["daily","일일현황보고"],["maint-log","정비 이력"],["pm","예방정비"],["stops","정지 이력"],["edits","수정 이력"],["check","기록 점검"],["parts","부품 재고"],["pchg","부품 교체 내역"],["pcyc","부품 교체 주기"],["matc","부자재 변경"],["links","바로가기"],["trial","시생산"],["issues","특이 현상 추적"]];if(window.__GH)mtabs.splice(5,0,["volume","용량 관리"]);var tabs=mtabs.concat(MC.map(function(n,i){return["mc-"+n.toLowerCase(),n+"호기",i]}));
  if(!tabs.some(function(t){return t[0]===hs}))hs="home";CM=hs.indexOf("mc-")===0?MC.indexOf(hs.slice(3).toUpperCase()):-1;
  var nm={};mtabs.forEach(function(t){nm[t[0]]=t[1]});
- var MG=[["현황",["home","daily"]],["호기별",null],["생산·정지",["stops","trial","check","edits","volume"]],["정비",["maint-log","pm"]],["부품·부자재",["parts","pchg","pcyc","matc"]],["기타",["links"]]];
+ var MG=[["현황",["home","daily"]],["호기별",null],["생산·정지",["stops","trial","check","edits","volume"]],["정비",["maint-log","pm","issues"]],["부품·부자재",["parts","pchg","pcyc","matc"]],["기타",["links"]]];
  $("tabs").innerHTML='<div class="mh">연세유업 업무 포털</div>'+MG.map(function(g){
   if(!g[1])return'<div class="cat">'+g[0]+'</div><div class="mcs">'+MC.map(function(n,i){var id="mc-"+n.toLowerCase();return'<a href="#'+id+'" class="'+(id===hs?"on":"")+'"><span class="dot" style="background:'+cv(i)+'"></span>'+n+'호기</a>'}).join("")+'</div>';
   var it=g[1].filter(function(k){return nm[k]});if(!it.length)return"";
   return'<div class="cat">'+g[0]+'</div>'+it.map(function(k){return'<a href="#'+k+'" class="'+(k===hs?"on":"")+'">'+nm[k]+(k==="check"?'<span class="gjn" id="gjn" hidden></span>':'')+'</a>'}).join("")}).join("");gjBadge();
  var ct=tabs.filter(function(t){return t[0]===hs})[0];$("mcur").innerHTML=(ct[2]!=null?'<span class="dot" style="background:'+cv(ct[2])+'"></span>':"")+ct[1];menu(false);
- $("pbar").classList.toggle("hide",hs==="links"||hs==="parts"||hs==="pchg"||hs==="pcyc"||hs==="maint-log"||hs==="pm"||hs==="daily"||hs==="edits"||hs==="check"||hs==="volume"||hs==="matc"||hs==="trial");
+ $("pbar").classList.toggle("hide",hs==="links"||hs==="parts"||hs==="pchg"||hs==="pcyc"||hs==="maint-log"||hs==="pm"||hs==="daily"||hs==="edits"||hs==="check"||hs==="volume"||hs==="matc"||hs==="trial"||hs==="issues");
  if(hs==="home"){main.innerHTML=home();paintRL()}
  else if(hs==="stops"){main.innerHTML=stopsPage();stopsFill();$("sm").onchange=function(){SM=+this.value;stopsFill()};$("sq").oninput=function(){SQ=this.value.trim();stopsFill()}}
  else if(hs==="edits"){main.innerHTML=edPage();EDSHOW=100;$("edm").value=EDM;$("edc").value=EDC;$("edq").value=EDQ;$("edm").onchange=function(){EDM=+this.value;edFill()};$("edc").onchange=function(){EDC=this.value;edFill()};$("edq").oninput=function(){EDQ=this.value.trim();edFill()};edFill()}
@@ -1722,6 +1738,7 @@ function route(){
  else if(hs==="volume"){main.innerHTML=voPage();voFill()}
  else if(hs==="matc"){main.innerHTML=mcPage();mcWire()}
  else if(hs==="trial"){main.innerHTML=trPage();trWire()}
+ else if(hs==="issues"){main.innerHTML=issAllPage();issAllWire()}
  else if(hs==="maint-log"||LPC[hs]){main.innerHTML=lpPage(hs);lpWire(hs)}
  else if(hs==="links"){main.innerHTML=links();if($("impgo"))$("impgo").onclick=impRun;
   $("la").onclick=function(){var n=$("ln").value.trim(),u=$("lu").value.trim();if(!n||!/^https?:\/\//.test(u))return;var ls=[];try{ls=JSON.parse(localStorage.getItem("portalLinks")||"[]")}catch(e){}ls.push({n:n.slice(0,40),u:u.slice(0,500)});try{localStorage.setItem("portalLinks",JSON.stringify(ls))}catch(e){}route()};
