@@ -2,6 +2,13 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="portal-build" content="20261223073543">
+<meta name="portal-build" content="20261223073521">
+<meta name="portal-build" content="20261223073445">
+<meta name="portal-build" content="20261223073142">
+<meta name="portal-build" content="20261223073128">
+<meta name="portal-build" content="20261223072914">
+<meta name="portal-build" content="20261223072837">
 <meta name="portal-build" content="20261221110232">
 <meta name="portal-build" content="20261221110210">
 <meta name="portal-build" content="20261221110011">
@@ -1760,17 +1767,187 @@ document.addEventListener("click",async function(ev){var b=ev.target.closest&&ev
  b.disabled=true;try{localStorage.setItem("dpBy",by)}catch(e){}
  try{await RDB.doc("crew/dpa_"+MC[i]).set({kind:"dpa",mi:i,key:key,last:d.last,by:by,at:Date.now(),ts:Date.now()});DPA[MC[i]]={key:key,by:by,at:Date.now()};dpPaint()}catch(e){b.disabled=false;if(m)m.textContent="저장하지 못했습니다. 인터넷 연결을 확인하세요."}});
 setInterval(function(){try{dpPaint()}catch(e){}},60000);
+/* ==== 2026-12-23 주간계획 넣기: 주간생산계획·주간근무계획 PDF를 읽어 표로 보여 주고, 확인한 것만 저장
+   PDF는 이 브라우저 안에서만 읽음 (어디에도 올리지 않음). 읽는 프로그램(pdf.js)만 인터넷에서 받아 옴
+   저장: 생산계획 = crew 컬렉션 wp_날짜_호기 (규칙 변경 없음), 근무 인원 = 기존 근무자 문서, 조장 = 기존 조장 문서 ==== */
+var WPL={},WK={plan:[],crew:[],lead:[],info:[],note:[],stamp:""},WKM="",WKB=false,WPE="",WPM="";
+(function(){var s=document.createElement("style");s.textContent=".note.hitem.now.wpd .ci{background:#5d6b7c}.wkt input{width:100%;min-width:64px;box-sizing:border-box}.wkt input[type=checkbox]{width:18px;height:18px;min-width:0}.wkt td{vertical-align:middle}.wkt tr.off td{opacity:.55}.wkst{font-weight:700;white-space:nowrap}.wkwarn{border:2px solid var(--warn);border-radius:10px;padding:8px 12px;margin:10px 0}.wpli{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 0;border-top:1px solid var(--line)}.wpli:first-of-type{border-top:0}";document.head.appendChild(s)})();
+function wkDay(d){var x=new Date(d+"T12:00:00");return(x.getMonth()+1)+"/"+x.getDate()+"("+"일월화수목금토"[x.getDay()]+")"}
+/* 연도는 적혀 있지 않으므로 오늘과 가장 가까운 해로 */
+function wkYmd(m,d){var n=new Date(),b=null,y;for(y=n.getFullYear()-1;y<=n.getFullYear()+1;y++){var t=new Date(y,m-1,d,12).getTime();if(b===null||Math.abs(t-n)<Math.abs(b-n))b=t}return dkey(b)}
+function wkAdd(d,n){return dkey(new Date(d+"T12:00:00").getTime()+n*864e5)}
+function wkLib(){
+ if(window.__wkLib)return window.__wkLib;var B="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+ window.__wkLib=new Promise(function(ok,no){var s=document.createElement("script");s.src=B+"pdf.min.js";s.integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==";s.crossOrigin="anonymous";s.onload=ok;s.onerror=function(){no(new Error("lib"))};document.head.appendChild(s)})
+ .then(function(){return fetch(B+"pdf.worker.min.js",{integrity:"sha512-BbrZ76UNZq5BhH7LL7pn9A4TKQpQeNCHOo65/akfelcIBbcVvYWOFQKPXIrykE3qZxYjmDX573oa4Ywsc7rpTw=="})})
+ .then(function(r){if(!r.ok)throw new Error("lib");return r.blob()})
+ .then(function(b){window.pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([b],{type:"text/javascript"}));return window.pdfjsLib});
+ window.__wkLib.catch(function(){window.__wkLib=null});return window.__wkLib}
+/* 쪽마다 글자와 위치를 꺼냄 */
+async function wkItems(buf){var L=await wkLib(),d=await L.getDocument({data:buf,isEvalSupported:false}).promise,out=[];
+ for(var n=1;n<=Math.min(d.numPages,6);n++){var p=await d.getPage(n),v=p.getViewport({scale:1}),c=await p.getTextContent();
+  out.push(c.items.filter(function(i){return i.str.trim()}).map(function(i){var t=L.Util.transform(v.transform,i.transform);return{s:i.str.trim(),x:t[4],y:t[5],w:i.width}}))}
+ try{d.destroy()}catch(e){}return out}
+function wkKind(it){var t=it.map(function(i){return i.s}).join("").replace(/\s/g,"");return/주간생산계획/.test(t)?"plan":/주간근무/.test(t)?"crew":""}
+/* 생산계획: 날짜(왼쪽 칸) × 멸균기(열 묶음). 포장기 번호가 있는 줄까지가 한 묶음 */
+function wkPlan(it){
+ var c=function(i){return i.x+i.w/2},K=function(k){return it.filter(function(i){return i.s.replace(/\s/g,"")===k}).sort(function(a,b){return a.x-b.x})};
+ var pk=K("포장기"),qk=K("생산량(개)"),dt=it.filter(function(i){return/^\d{1,2}\/\d{1,2}$/.test(i.s)&&pk.length&&i.x<pk[0].x-60}).sort(function(a,b){return a.y-b.y});
+ if(!pk.length||pk.length!==qk.length||!dt.length)return null;
+ var pitch=dt.length>1?(dt[dt.length-1].y-dt[0].y)/(dt.length-1):97,all={},bad=[];
+ dt.forEach(function(D){var md=D.s.split("/"),day=wkYmd(+md[0],+md[1]),top=Math.max(D.y-pitch/2,pk[0].y+4),bot=D.y+pitch/2;
+  pk.forEach(function(P,k){var L=k?pk[k-1].x+pk[k-1].w+2:dt[0].x+dt[0].w+12,R=P.x+P.w+2,gx=P.x-3;
+   var a=it.filter(function(i){return i.y>top&&i.y<=bot&&c(i)>L&&c(i)<R}).sort(function(p,q){return p.y-q.y||p.x-q.x});
+   var ms=a.filter(function(i){return c(i)>gx&&/^\d$/.test(i.s)}),qs=a.filter(function(i){return c(i)<=gx&&/^\d{1,3}(,\d{3})+$/.test(i.s)&&c(i)>qk[k].x-6}),used=0,py=top;
+   ms.forEach(function(M,mi){var i=+M.s-1,q=qs.filter(function(z){return z.y>py-1&&z.y<=M.y+2});if(!q.length)return;
+    if(!(i>=0&&i<MC.length)){bad.push(wkDay(day)+" 포장기 "+M.s);return}
+    var ny=mi+1<ms.length?ms[mi+1].y:bot,pr=[],y0=py;
+    q.forEach(function(z){used++;var nm=a.filter(function(n){return c(n)<=gx&&n!==z&&n.y>y0-1&&n.y<=z.y+3&&!/^\d{5}$/.test(n.s)&&!/^\(/.test(n.s)&&!/\d\d:\d\d/.test(n.s)&&qs.indexOf(n)<0}).map(function(n){return n.s}).join(" ").replace(/^슬\)\s*/,"").replace(/\s+/g," ").trim();if(/^([가-힣] )+[가-힣]$/.test(nm))nm=nm.replace(/ /g,"");
+     pr.push({n:nm||"(제품명 확인)",q:+z.s.replace(/,/g,"")});y0=z.y+4});
+    var tm=a.filter(function(n){return n.y>M.y-2&&n.y<Math.min(ny,M.y+14)&&/\d\d:\d\d\s*~/.test(n.s)})[0],id=day+"_"+MC[i],o=all[id]=all[id]||{date:day,mi:i,pr:[],time:""};
+    o.pr=o.pr.concat(pr);if(tm&&!o.time)o.time=tm.s.replace(/\s/g,"");py=M.y+9});
+   if(used<qs.length)bad.push(wkDay(day)+" 멸균"+(k+1)+"호기 칸의 "+(qs.length-used)+"개 제품")})});
+ var st=it.filter(function(i){return/^20\d\d-\d\d-\d\d \d\d:\d\d$/.test(i.s)})[0];
+ var rows=Object.keys(all).sort().map(function(k){var o=all[k],t=o.pr.reduce(function(s,p){return s+p.q},0);
+  return{date:o.date,mi:o.mi,item:o.pr.length===1?o.pr[0].n:o.pr.map(function(p){return p.n+" "+fmt(p.q)+"개"}).join("/"),plan:t,time:o.time}});
+ return{rows:rows,bad:bad,stamp:st?st.s:"",from:wkYmd(+dt[0].s.split("/")[0],+dt[0].s.split("/")[1]),n:dt.length}}
+/* 근무계획: 날짜(열) × 시각 묶음(행). 07~10시대 = 오전, 16~17시대 = 오후. 앞 이름 = 전포장, 뒤 이름 = 후포장 */
+function wkCrew(it){
+ var hd=it.filter(function(i){return/^\d{1,2}\s*\(/.test(i.s)}).sort(function(a,b){return a.x-b.x});if(hd.length<2)return null;
+ var hy=hd[0].y;hd=hd.filter(function(h){return Math.abs(h.y-hy)<4});
+ var pt=it.filter(function(i){return i.y<hy-8}).sort(function(a,b){return Math.abs(a.y-b.y)<3?a.x-b.x:a.y-b.y}).map(function(i){return i.s}).join("").replace(/\s/g,"").match(/(\d{1,2})월(\d{1,2})일~/);
+ if(!pt)return null;var d0=wkYmd(+pt[1],+pt[2]),pw=(hd[hd.length-1].x-hd[0].x)/(hd.length-1),cols=[],full={},rows=[],lead=[],bad=[],odd=[];
+ hd.forEach(function(h,k){var cx=h.x+16,a=it.filter(function(i){var c=i.x+i.w/2;return i.y>hy+6&&c>cx-pw/2&&c<=cx+pw/2}).sort(function(p,q){return p.y-q.y}),rs=[],cur=null;
+  a.forEach(function(i){if(!cur||i.y-cur.y>8){cur={y:i.y,a:[]};rs.push(cur)}cur.a.push(i)});
+  var dn=parseInt(h.s,10),day="";for(var n=0;n<7;n++){var z=wkAdd(d0,n);if(+z.slice(8)===dn)day=z}
+  cols.push({day:day,rs:rs.map(function(r){r.a.sort(function(p,q){return p.x-q.x});var t="",e=null;r.a.forEach(function(i){t+=(e!==null&&i.x-e>1?" ":"")+i.s;e=i.x+i.w});return t.replace(/\s+/g," ").trim()})})});
+ var rol={},add=function(n,r){if(n&&n.length>2){rol[n]=rol[n]||{f:0,b:0};rol[n][r]++}};
+ cols.forEach(function(c){c.rs.forEach(function(t){(t.match(/[가-힣]{3,4}/g)||[]).forEach(function(n){full[n]=1});var m=t.match(/^([A-F])\s*(.+)$/);if(m){var nf=CRN[MC.indexOf(m[1])][0];m[2].split(" ").forEach(function(n,j){add(n,j<nf?"f":"b")})}})});
+ Object.keys(CREW).forEach(function(k){var d=CREW[k].d||{},g=CREW[k].g||{};["am","pm"].forEach(function(z){((d[z]||{}).f||[]).forEach(function(n){add(n,"f")});((d[z]||{}).b||[]).concat(g[z]||[]).forEach(function(n){add(n,"b")})})});
+ var fix=function(n,r,w){if(n.length!==2)return n;var c=Object.keys(full).filter(function(x){return x.length>2&&x.slice(-2)===n});if(!c.length)return n;if(c.length===1)return c[0];
+  var s=c.filter(function(x){var o=rol[x];return o&&(r==="f"?o.f>o.b:o.b>o.f)});if(s.length===1)return s[0];bad.push(w+" 「"+n+"」은 "+c.join(", ")+" 중 누구인지 확인하세요");return n};
+ cols.forEach(function(c){if(!c.day)return;var z="",tt="",ld={am:"",pm:""},by={};
+  c.rs.forEach(function(t){var h=t.match(/^(\d\d):(\d\d)\s*(.*)$/),m=t.match(/^([A-F])\s*([가-힣 ]+)$/);
+   if(h){z=+h[1]<13?"am":"pm";tt=h[1]+":"+h[2];if(h[3]&&h[1]!=="10"&&!ld[z])ld[z]=fix(h[3].trim(),"f",wkDay(c.day)+" 조장");return}
+   if(!z||!m)return;var i=MC.indexOf(m[1]),nf=CRN[i][0],w=wkDay(c.day)+" "+m[1]+"호기 "+(z==="am"?"오전":"오후"),ns=m[2].trim().split(" ").map(function(n,j){return fix(n,j<nf?"f":"b",w)});
+   var o=by[i]=by[i]||{date:c.day,mi:i,am:{f:[],b:[],g:[]},pm:{f:[],b:[],g:[]}},r=ns.slice(nf),q=o[z];
+   if(q.f.length){odd.push(w+" 줄이 두 번 있습니다: "+ns.join(" "));return}
+   q.f=ns.slice(0,nf);if(GFT.indexOf(i)>=0&&r.length>1){q.g=r.slice(0,2);r=r.slice(2)}else{q.b=r.slice(0,CRN[i][1]);r=r.slice(CRN[i][1])}
+   if(ns.length<nf+1)odd.push(w+" 인원이 "+ns.length+"명뿐입니다");if(r.length)odd.push(w+" 칸보다 많은 이름: "+r.join(" "))});
+  Object.keys(by).sort().forEach(function(i){rows.push(by[i])});if(ld.am||ld.pm)lead.push({date:c.day,am:ld.am,pm:ld.pm})});
+ return{rows:rows,lead:lead,bad:bad.concat(odd),from:d0,n:hd.length}}
+/* ---- 비교: 새로 / 같음 / 다름 ---- */
+function wkId(r){return r.date+"_"+MC[r.mi]}
+function wkS(a){return(a||[]).filter(Boolean).slice().sort().join(" ")}
+function wkPSt(r){var o=WPL[wkId(r)];if(r.del)return{k:"del",t:"새 계획에 없음 → 지움"+(o&&o.ed?" (직접 고친 계획)":""),o:""};if(!o)return{k:"new",t:"새로",o:""};if(o.item===r.item&&+o.plan===+r.plan)return{k:"same",t:"저장됨",o:""};return{k:"diff",t:o.ed?"직접 고친 계획과 다름":"변경",o:o.item+" · "+fmt(o.plan)}}
+function wkCTxt(d,g){return["am","pm"].map(function(z){var x=(d&&d[z])||{},f=(x.f||[]).filter(Boolean),b=(x.b||[]).filter(Boolean),gg=((g&&g[z])||[]).filter(Boolean);return(z==="am"?"오전 ":"오후 ")+(f.concat(b,gg).join(" ")||"-")}).join(" / ")}
+function wkCSt(r){var o=CREW[wkId(r)],d=o&&o.d||{},g=o&&o.g||{};if(!o||!["am","pm"].some(function(z){return wkS((d[z]||{}).f)||wkS((d[z]||{}).b)||wkS(g[z])}))return{k:"new",t:"새로",o:""};
+ var same=["am","pm"].every(function(z){var x=d[z]||{};return wkS(x.f)===wkS(r[z].f)&&wkS((x.b||[]).concat(g[z]||[]))===wkS(r[z].b.concat(r[z].g))});return same?{k:"same",t:"저장됨",o:""}:{k:"diff",t:"이미 입력됨 · 다름",o:wkCTxt(d,g)}}
+function wkLSt(r){var o=LEAD[r.date]||{};if(!o.am&&!o.pm)return{k:"new",t:"새로",o:""};if((o.am||"")===r.am&&(o.pm||"")===r.pm)return{k:"same",t:"저장됨",o:""};return{k:"diff",t:"이미 입력됨 · 다름",o:"오전 "+(o.am||"-")+" / 오후 "+(o.pm||"-")}}
+/* 기본 선택: 오늘 이후의 새 내용. 생산계획은 바뀐 것도 선택, 사람이 이미 넣은 근무 인원·조장은 선택하지 않음 */
+function wkPick(){var t=dkey(Date.now());WK.plan.forEach(function(r){var k=wkPSt(r).k;r.on=r.date>=t&&k!=="same"&&!(WPL[wkId(r)]||{}).ed});WK.crew.forEach(function(r){r.on=r.date>=t&&wkCSt(r).k==="new"});WK.lead.forEach(function(r){r.on=r.date>=t&&wkLSt(r).k==="new"})}
+function wkCross(){var t=dkey(Date.now()),P={},C={},pd={},cd={};
+ var ds=WK.plan.concat(WK.crew).map(function(r){return r.date}).filter(function(d){return d>=t});if(!ds.length)return[];
+ Object.keys(WPL).forEach(function(k){P[k]=1});WK.plan.forEach(function(r){if(r.del)delete P[wkId(r)];else P[wkId(r)]=1});
+ Object.keys(CREW).forEach(function(k){if(wkCSt({date:CREW[k].date,mi:CREW[k].mi,am:{f:[],b:[],g:[]},pm:{f:[],b:[],g:[]}}).k!=="new")C[k]=1});WK.crew.forEach(function(r){C[wkId(r)]=1});
+ Object.keys(P).forEach(function(k){pd[k.slice(0,10)]=1});Object.keys(C).forEach(function(k){cd[k.slice(0,10)]=1});
+ var o=[];ds.filter(function(d,i){return ds.indexOf(d)===i}).sort().forEach(function(d){if(!pd[d]||!cd[d])return;MC.forEach(function(n){var k=d+"_"+n;if(P[k]&&!C[k])o.push(wkDay(d)+" "+n+"호기: 생산계획은 있는데 근무 인원이 없습니다");if(C[k]&&!P[k])o.push(wkDay(d)+" "+n+"호기: 근무 인원은 있는데 생산계획이 없습니다")})});return o}
+/* ---- 화면 ---- */
+function wkPage(){return'<div class="card"><h2>주간계획 넣기</h2><div class="note">주간생산계획 PDF와 주간근무계획 PDF를 고르면 표로 보여 줍니다. 확인하고 고친 뒤 [선택한 것 저장]을 눌러야 저장됩니다. PDF 파일은 이 PC에서만 읽고 어디에도 올리지 않습니다.</div>'
+ +(RRO?'<div class="note mcwarn">보기 전용 화면이라 넣을 수 없습니다.</div>':'<div class="bar" style="margin:10px 0 0;align-items:center"><label class="note">PDF 파일 (여러 개 가능) <input type="file" id="wkf" accept="application/pdf,.pdf" multiple></label></div>')
+ +'<div id="wkmsg" class="note" role="status" style="margin-top:6px"></div><div id="wkv"></div></div><div class="card"><h2>저장된 주간 생산계획</h2><div class="note">각 호기 화면의 「생산 진행」에서 [제품명·계획량 넣기]로 불러올 수 있습니다.</div><div id="wksv"></div></div>'}
+function wkSel(r,i){return'<select data-wk="plan|'+i+'|mi" aria-label="호기">'+MC.map(function(n,j){return'<option value="'+j+'"'+(j===r.mi?" selected":"")+'>'+n+'호기</option>'}).join("")+'</select>'}
+function wkStH(s){var c={"new":"var(--good)",same:"var(--mute)",diff:"var(--warn)",del:"var(--bad)"}[s.k];return'<span class="wkst" style="color:'+c+'">'+s.t+'</span>'+(s.o?'<div class="note">지금: '+esc(s.o)+'</div>':'')}
+function wkChk(t,r,i){return'<input type="checkbox" data-wk="'+t+'|'+i+'|on"'+(r.on?" checked":"")+' aria-label="저장할지 선택">'}
+function wkIn(t,i,k,v,ph,w){return'<input data-wk="'+t+'|'+i+'|'+k+'" value="'+esc(v==null?"":String(v))+'" placeholder="'+(ph||"")+'" style="min-width:'+(w||90)+'px">'}
+function wkPaint(force){
+ var v=$("wkv");if(!v)return;wkSaved();if(!force&&(WKB||(document.activeElement&&v.contains(document.activeElement))))return;
+ var h="",cr=wkCross();
+ if(WK.info.length)h+='<div class="note" style="margin-top:8px">'+WK.info.map(esc).join("<br>")+'</div>';
+ if(cr.length||WK.note.length)h+='<div class="wkwarn"><b>⚠ 확인하세요</b>'+cr.concat(WK.note).map(function(x){return'<div>'+esc(x)+'</div>'}).join("")+'</div>';
+ if(WK.plan.length)h+='<h3 style="margin:14px 0 6px">생산계획</h3><div class="tw"><table class="wkt"><tr><th>저장</th><th>날짜</th><th>호기</th><th>제품명</th><th>계획량(개)</th><th>계획 시간</th><th>상태</th></tr>'+WK.plan.map(function(r,i){return'<tr class="'+(r.on?"":"off")+'"><td>'+wkChk("plan",r,i)+'</td><td class="n">'+wkDay(r.date)+'</td><td>'+(r.del?MC[r.mi]+"호기":wkSel(r,i))+'</td><td>'+(r.del?esc(r.item):wkIn("plan",i,"item",r.item,"제품명",260))+'</td><td>'+(r.del?fmt(r.plan):wkIn("plan",i,"plan",fmt(r.plan),"",90))+'</td><td class="n">'+esc(r.time||"")+'</td><td>'+wkStH(wkPSt(r))+'</td></tr>'}).join("")+'</table></div><div class="note">시간당 속도는 계획표에 없어 저장하지 않습니다. 생산 준비나 생산 시작 때 직접 입력하세요.</div>';
+ if(WK.crew.length)h+='<h3 style="margin:14px 0 6px">근무 인원</h3><div class="tw"><table class="wkt"><tr><th>저장</th><th>날짜</th><th>호기</th><th>오전 전포장</th><th>오전 후포장</th><th>오후 전포장</th><th>오후 후포장</th><th>상태</th></tr>'+WK.crew.map(function(r,i){var B=function(z){var g=r[z].g.filter(Boolean).length;return'<td>'+wkIn("crew",i,z+"b",r[z].b.concat(r[z].g).filter(Boolean).join(" "),"이름",g?130:80)+(g?'<div class="note">선물포장 인원</div>':'')+'</td>'};return'<tr class="'+(r.on?"":"off")+'"><td>'+wkChk("crew",r,i)+'</td><td class="n">'+wkDay(r.date)+'</td><td class="n">'+MC[r.mi]+'호기</td><td>'+wkIn("crew",i,"amf",r.am.f.join(" "),"이름",130)+'</td>'+B("am")+'<td>'+wkIn("crew",i,"pmf",r.pm.f.join(" "),"이름",130)+'</td>'+B("pm")+'<td>'+wkStH(wkCSt(r))+'</td></tr>'}).join("")+'</table></div><div class="note">이름은 띄어쓰기로 나눕니다. A·B호기 후포장에 두 명을 쓰면 선물포장 인원으로 저장합니다.</div>';
+ if(WK.lead.length)h+='<h3 style="margin:14px 0 6px">조장</h3><div class="tw"><table class="wkt"><tr><th>저장</th><th>날짜</th><th>오전 조장</th><th>오후 조장</th><th>상태</th></tr>'+WK.lead.map(function(r,i){return'<tr class="'+(r.on?"":"off")+'"><td>'+wkChk("lead",r,i)+'</td><td class="n">'+wkDay(r.date)+'</td><td>'+wkIn("lead",i,"am",r.am,"이름")+'</td><td>'+wkIn("lead",i,"pm",r.pm,"이름")+'</td><td>'+wkStH(wkLSt(r))+'</td></tr>'}).join("")+'</table></div>';
+ var n=WK.plan.concat(WK.crew,WK.lead);if(n.length)h+='<div class="bar" style="margin:14px 0 0;align-items:center"><button type="button" class="pri" id="wkgo">선택한 것 저장 (<span id="wkn">'+n.filter(function(r){return r.on}).length+'</span>건)</button><button type="button" id="wkno">비우기</button><span class="note">지난 날짜, 이미 저장된 것, 직접 고친 계획은 선택되어 있지 않습니다.</span></div>';
+ v.innerHTML=h;var g=$("wkgo");if(g)g.onclick=wkSave;var x=$("wkno");if(x)x.onclick=function(){WK={plan:[],crew:[],lead:[],info:[],note:[],stamp:""};wkSay("");wkPaint(true)}}
+function wkSay(t){WKM=t;var m=$("wkmsg");if(m)m.textContent=t}
+/* 저장된 계획 한 줄 고치기: 고치는 동안에는 다른 사람이 저장해도 칸을 다시 그리지 않음 */
+function wpEdRow(k,r){return'<tr class="wkt"><td><input type="date" id="wped" value="'+esc(r.date)+'" aria-label="날짜"></td><td><select id="wpem" aria-label="호기">'+MC.map(function(n,j){return'<option value="'+j+'"'+(j===r.pmi?" selected":"")+'>'+n+'호기</option>'}).join("")+'</select></td><td><input id="wpei" value="'+esc(r.item)+'" maxlength="80" aria-label="제품명" style="width:100%;min-width:240px;box-sizing:border-box"></td><td><input id="wpeq" value="'+fmt(r.plan)+'" inputmode="numeric" aria-label="계획량" style="width:100px"></td><td><input id="wpet" value="'+esc(r.time||"")+'" maxlength="20" placeholder="09:00~22:00" aria-label="계획 시간" style="width:110px"></td><td style="white-space:nowrap"><button type="button" class="pri" data-wped="save">저장</button> <button type="button" data-wped="cancel">취소</button></td></tr>'}
+async function wpEdSave(b){var k=WPE,o=WPL[k];if(RRO||!RDB)return;if(!o){WPE="";WPM="다른 곳에서 지워진 계획입니다.";wkSaved(true);return}
+ var say=function(t){WPM=t;var m=$("wpmsg");if(m)m.textContent=t},d=$("wped").value,i=+$("wpem").value,it=$("wpei").value.trim().slice(0,80),q=+$("wpeq").value.replace(/[^\d]/g,"")||0;
+ if(!d){say("날짜를 입력하세요.");return}if(!it||!(q>0)){say("제품명과 계획량을 확인하세요.");return}
+ var nk=d+"_"+MC[i];if(nk!==k&&WPL[nk]&&!confirm(wkDay(d)+" "+MC[i]+"호기에 이미 계획이 있습니다.\n\n"+WPL[nk].item+" · "+fmt(WPL[nk].plan)+"\n\n이 계획을 지우고 바꿀까요?"))return;
+ var now=Date.now(),n={kind:"wp",date:d,pmi:i,item:it,plan:q,time:$("wpet").value.trim().slice(0,20),ed:1,at:now,ts:now};b.disabled=true;
+ try{await RDB.doc("crew/wp_"+nk).set(n);WPL[nk]=n}catch(e){b.disabled=false;say("저장하지 못했습니다. 인터넷 연결과 쓰기 권한을 확인하세요.");return}
+ var t="고쳤습니다.";if(nk!==k)try{await RDB.doc("crew/wp_"+k).delete();delete WPL[k]}catch(e){t="새 자리에 저장했지만 원래 계획을 지우지 못했습니다. 원래 줄을 [삭제]하세요."}
+ WPE="";WPM=wkDay(d)+" "+MC[i]+"호기 계획을 "+t;wkSaved(true);wkPaint()}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-wped]");if(!b)return;var a=b.dataset.wped;if(a==="save"){wpEdSave(b);return}WPM="";WPE=a==="cancel"?"":a;wkSaved(true);if(WPE&&$("wpei"))$("wpei").focus()});
+document.addEventListener("keydown",function(ev){if(!WPE||ev.isComposing||!ev.target.closest||!ev.target.closest("#wksv"))return;if(ev.key==="Escape"){WPE="";WPM="";wkSaved(true)}else if(ev.key==="Enter"&&ev.target.tagName==="INPUT"){var b=document.querySelector("[data-wped=save]");if(b&&!b.disabled)wpEdSave(b)}});
+function wkSaved(force){var e=$("wksv");if(!e)return;if(WPE&&!WPL[WPE]&&!$("wpei"))WPE="";if(WPE&&!force&&$("wpei"))return;var t=wkAdd(dkey(Date.now()),-1),a=Object.keys(WPL).sort().filter(function(k){return WPL[k].date>=t}),h=a.length?'<div class="tw"><table><tr><th>날짜</th><th>호기</th><th>제품명</th><th class="n">계획량</th><th>계획 시간</th><th></th></tr>'+a.map(function(k){var r=WPL[k];if(k===WPE&&!RRO)return wpEdRow(k,r);return'<tr><td class="n">'+wkDay(r.date)+'</td><td class="n"><span class="dot" style="background:'+cv(r.pmi)+'"></span> '+MC[r.pmi]+'호기</td><td>'+esc(r.item)+'</td><td class="n">'+fmt(r.plan)+'</td><td class="n">'+esc(r.time||"")+'</td><td>'+(RRO?'':'<button type="button" data-wped="'+esc(k)+'">수정</button> <button type="button" data-wpdel="'+esc(k)+'">삭제</button>')+'</td></tr>'}).join("")+'</table></div>':'<div class="note" style="margin-top:6px">저장된 계획이 없습니다.</div>';h+='<div id="wpmsg" class="note" role="status" style="margin-top:6px">'+esc(WPM)+'</div>';if(force||e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}
+function wkWire(){WPE="";WPM="";wkSay(WKM);wkPaint(true);var f=$("wkf");if(f)f.onchange=function(){var a=[].slice.call(this.files||[]);this.value="";if(a.length)wkRead(a)}}
+async function wkRead(files){
+ WK.info=[];WK.note=WK.note.filter(function(){return false});wkSay("PDF를 읽는 중입니다…");
+ for(var j=0;j<files.length;j++){var f=files[j],nm=f.name;
+  try{if(f.size>2e7){WK.info.push(nm+": 파일이 너무 큽니다.");continue}
+   var pg=await wkItems(await f.arrayBuffer()),n=pg.reduce(function(s,p){return s+p.length},0),hit=0;
+   if(!n){WK.info.push(nm+": 글자를 읽을 수 없는 스캔 파일입니다. 엑셀에서 PDF로 저장한 파일을 넣어 주세요.");continue}
+   for(var p=0;p<pg.length;p++){var k=wkKind(pg[p]),r=k==="plan"?wkPlan(pg[p]):k==="crew"?wkCrew(pg[p]):null;if(!r)continue;hit++;
+    if(k==="plan"){
+     if(WK.plan.length&&WK.stamp&&r.stamp&&r.stamp<WK.stamp&&WK.plan.some(function(x){return x.date===r.from||x.date===wkAdd(r.from,1)})){WK.info.push(nm+": 더 새 계획표(출력 "+WK.stamp+")가 있어 쓰지 않았습니다.");continue}
+     var to=wkAdd(r.from,r.n-1);WK.plan=WK.plan.filter(function(x){return x.date<r.from||x.date>to}).concat(r.rows);WK.stamp=r.stamp;
+     var has={};r.rows.forEach(function(x){has[wkId(x)]=1});var td=dkey(Date.now());
+     Object.keys(WPL).forEach(function(q){var o=WPL[q];if(o.date>=r.from&&o.date<=to&&o.date>=td&&!has[q])WK.plan.push({date:o.date,mi:o.pmi,item:o.item,plan:o.plan,time:o.time,del:true})});
+     WK.plan.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.mi-b.mi});
+     WK.info.push(nm+": 생산계획 "+wkDay(r.from)+"~"+wkDay(to)+", "+r.rows.length+"건"+(r.stamp?" (출력 "+r.stamp+")":""));
+     WK.note=WK.note.concat(r.bad.map(function(x){return x+": 읽지 못했습니다. 계획표를 보고 직접 확인하세요"}))}
+    else{var t2=wkAdd(r.from,r.n-1),keep=function(x){return x.date<r.from||x.date>t2};WK.crew=WK.crew.filter(keep).concat(r.rows);WK.lead=WK.lead.filter(keep).concat(r.lead);
+     WK.info.push(nm+": 근무계획 "+wkDay(r.from)+"~"+wkDay(t2)+", 호기별 "+r.rows.length+"건");WK.note=WK.note.concat(r.bad)}}
+   if(!hit)WK.info.push(nm+": 주간생산계획이나 주간근무계획 양식이 아닙니다.")
+  }catch(e){WK.info.push(nm+": "+(e&&e.message==="lib"||e instanceof TypeError?"PDF 읽는 프로그램을 받지 못했습니다. 인터넷 연결을 확인하세요.":"읽지 못했습니다."))}}
+ wkPick();wkSay(WK.plan.length||WK.crew.length?"읽었습니다. 아래 표를 확인하고 저장하세요.":"넣을 내용을 찾지 못했습니다.");wkPaint(true)}
+document.addEventListener("input",function(ev){var e=ev.target,a=e&&e.dataset&&e.dataset.wk;if(!a||e.type==="checkbox"||e.tagName==="SELECT")return;var p=a.split("|"),r=(WK[p[0]]||[])[+p[1]];if(!r)return;var v=e.value;
+ if(p[0]==="plan"){r.ed=1;if(p[2]==="plan")r.plan=+v.replace(/[^\d]/g,"")||0;else r.item=v.trim().slice(0,80)}
+ else if(p[0]==="lead")r[p[2]]=v.trim().slice(0,20);
+ else{var z=p[2].slice(0,2),n=v.trim().split(/[\s,·]+/).filter(Boolean).map(function(x){return x.slice(0,20)});if(p[2].slice(2)==="f")r[z].f=n;else if(GFT.indexOf(r.mi)>=0&&n.length>1){r[z].g=n;r[z].b=[]}else{r[z].b=n;r[z].g=[]}}});
+document.addEventListener("change",function(ev){var e=ev.target,a=e&&e.dataset&&e.dataset.wk;if(!a)return;var p=a.split("|"),r=(WK[p[0]]||[])[+p[1]];if(!r)return;
+ if(e.type==="checkbox"){r.on=e.checked;e.closest("tr").classList.toggle("off",!r.on);var n=$("wkn");if(n)n.textContent=WK.plan.concat(WK.crew,WK.lead).filter(function(x){return x.on}).length}
+ else if(e.tagName==="SELECT"){r.mi=+e.value;r.ed=1;r.on=true;wkPaint(true)}});
+document.addEventListener("click",async function(ev){var b=ev.target.closest&&ev.target.closest("[data-wpdel],[data-wpuse]");if(!b)return;
+ if(b.dataset.wpuse){var w=WPL[b.dataset.wpuse],rp=$("rp");if(!w||!rp)return;rp.value=w.item;rp.dataset.ed="1";if($("rq")){$("rq").value=w.plan;$("rq").dispatchEvent(new Event("input"))}mcRpWarn();var m=$("rmsg");if(m)m.textContent=wkDay(w.date)+" 계획을 넣었습니다. 시간당 속도를 확인한 뒤 [생산 준비 저장]이나 [생산 시작]을 누르세요.";if($("rr"))$("rr").focus();return}
+ var k=b.dataset.wpdel,o=WPL[k];if(RRO||!RDB||!o||!confirm(wkDay(o.date)+" "+MC[o.pmi]+"호기 계획을 지울까요?"))return;
+ try{await RDB.doc("crew/wp_"+k).delete();delete WPL[k];if(WPE===k)WPE="";WPM="";wkPaint();wpLine()}catch(e){alert("지우지 못했습니다. 쓰기 권한을 확인하세요.")}});
+async function wkSave(){
+ if(RRO||!RDB||WKB)return;var P=WK.plan.filter(function(r){return r.on}),C=WK.crew.filter(function(r){return r.on}),L=WK.lead.filter(function(r){return r.on});
+ if(!P.length&&!C.length&&!L.length){wkSay("저장할 것을 선택하세요.");return}
+ var seen={},er="";P.forEach(function(r){if(r.del)return;var k=wkId(r);if(seen[k])er=wkDay(r.date)+" "+MC[r.mi]+"호기가 두 줄입니다. 한 줄로 합치거나 하나를 빼세요.";seen[k]=1;if(!r.item||!(r.plan>0))er=wkDay(r.date)+" "+MC[r.mi]+"호기의 제품명과 계획량을 확인하세요."});
+ C.forEach(function(r){["am","pm"].forEach(function(z){if(r[z].f.length>CRN[r.mi][0]||r[z].b.length>CRN[r.mi][1]||r[z].g.length>2)er=wkDay(r.date)+" "+MC[r.mi]+"호기 "+(z==="am"?"오전":"오후")+" 인원이 칸보다 많습니다."})});
+ if(er){wkSay(er);alert(er);return}
+ var ov=C.filter(function(r){return wkCSt(r).k==="diff"}).map(function(r){return wkDay(r.date)+" "+MC[r.mi]+"호기 인원"}).concat(L.filter(function(r){return wkLSt(r).k==="diff"}).map(function(r){return wkDay(r.date)+" 조장"}));
+ if(ov.length&&!confirm("이미 입력된 아래 내용을 계획표 내용으로 바꿉니다. 계속할까요?\n\n"+ov.join("\n")))return;
+ WKB=true;var b=$("wkgo"),ok=0,bad=0,now=Date.now();if(b)b.disabled=true;wkSay("저장하는 중입니다…");
+ var pad=function(a,n){a=a.slice(0,n);while(a.length<n)a.push("");return a};
+ /* 지우기를 먼저: 호기를 옮긴 계획이 같은 문서를 다시 쓰는 경우 */
+ P.sort(function(a,b2){return(b2.del?1:0)-(a.del?1:0)});
+ for(var i=0;i<P.length;i++){var r=P[i],k=wkId(r);try{if(r.del){if(!seen[k]){await RDB.doc("crew/wp_"+k).delete();delete WPL[k]}}else{var d={kind:"wp",date:r.date,pmi:r.mi,item:r.item,plan:Math.round(r.plan),time:r.time||"",at:now,ts:now};if(r.ed)d.ed=1;await RDB.doc("crew/wp_"+k).set(d);WPL[k]=d}r.on=false;r.done=true;ok++}catch(e){bad++}}
+ for(i=0;i<C.length;i++){r=C[i];k=wkId(r);var cur=CREW[k]||{},n=CRN[r.mi],nd={},g={},hg=false;["am","pm"].forEach(function(z){nd[z]={f:pad(r[z].f,n[0]),b:pad(r[z].b,n[1])};g[z]=pad(r[z].g,2);if(r[z].g.length)hg=true});
+  var c=Object.assign({},cur,{date:r.date,mi:r.mi,mc:MC[r.mi]+"호기",d:nd,ts:now});if(hg||cur.g)c.g=g;try{await RDB.doc("crew/"+k).set(c);CREW[k]=c;r.on=false;ok++}catch(e){bad++}}
+ for(i=0;i<L.length;i++){r=L[i];var v={am:r.am,pm:r.pm};try{await RDB.doc("crew/lead_"+r.date).set({date:r.date,kind:"lead",lead:v,ts:now});LEAD[r.date]=v;r.on=false;ok++}catch(e){bad++}}
+ WK.plan=WK.plan.filter(function(x){return!(x.del&&x.done)});WKB=false;wkSay(ok+"건 저장했습니다."+(bad?" "+bad+"건은 저장하지 못했습니다. 인터넷 연결과 쓰기 권한을 확인하고 다시 누르세요.":""));wkPaint(true);crewLive()}
+/* ---- 호기 화면: 아직 시작하지 않은 계획 ---- */
+function wpNext(i){var t=dkey(Date.now()),c=RUNMAP[MC[i]];return Object.keys(WPL).sort().filter(function(k){var w=WPL[k];return w.pmi===i&&w.date>=t&&!(c&&c.start&&dkey(c.start)===w.date)&&!RUNSALL.some(function(r){return r.mi===i&&r.start&&dkey(r.start)===w.date})}).map(function(k){return Object.assign({_k:k},WPL[k])})}
+function wpToday(i){var a=wpNext(i)[0];return a&&a.date===dkey(Date.now())?a:null}
+function wpLine(){var e=$("wpl");if(!e||CM<0)return;var a=wpNext(CM),h=a.length?'<div class="mcbox" style="border-color:var(--line);margin:8px 0 0"><b>📅 주간계획</b>'+a.map(function(w){return'<div class="wpli"><b>'+wkDay(w.date)+'</b><span>'+esc(w.item)+' · 계획 '+fmt(w.plan)+(w.time?' <span class="note">('+esc(w.time)+')</span>':'')+'</span>'+(RRO?'':'<button type="button" data-wpuse="'+esc(w._k)+'">제품명·계획량 넣기</button>')+'</div>'}).join("")+'</div>':"";if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}
 function route(){
- var hs=(location.hash||"#home").slice(1),main=$("main"),mtabs=[["home","전체 현황"],["daily","일일현황보고"],["maint-log","정비 이력"],["pm","예방정비"],["stops","정지 이력"],["edits","수정 이력"],["check","기록 점검"],["parts","부품 재고"],["pchg","부품 교체 내역"],["pcyc","부품 교체 주기"],["matc","부자재 변경"],["links","바로가기"],["trial","시생산"],["issues","특이 현상 추적"]];if(window.__GH)mtabs.splice(5,0,["volume","용량 관리"]);var tabs=mtabs.concat(MC.map(function(n,i){return["mc-"+n.toLowerCase(),n+"호기",i]}));
+ var hs=(location.hash||"#home").slice(1),main=$("main"),mtabs=[["home","전체 현황"],["daily","일일현황보고"],["maint-log","정비 이력"],["pm","예방정비"],["stops","정지 이력"],["edits","수정 이력"],["check","기록 점검"],["parts","부품 재고"],["pchg","부품 교체 내역"],["pcyc","부품 교체 주기"],["matc","부자재 변경"],["links","바로가기"],["trial","시생산"],["issues","특이 현상 추적"],["week","주간계획 넣기"]];if(window.__GH)mtabs.splice(5,0,["volume","용량 관리"]);var tabs=mtabs.concat(MC.map(function(n,i){return["mc-"+n.toLowerCase(),n+"호기",i]}));
  if(!tabs.some(function(t){return t[0]===hs}))hs="home";CM=hs.indexOf("mc-")===0?MC.indexOf(hs.slice(3).toUpperCase()):-1;
  var nm={};mtabs.forEach(function(t){nm[t[0]]=t[1]});
- var MG=[["현황",["home","daily"]],["호기별",null],["생산·정지",["stops","trial","check","edits","volume"]],["정비",["maint-log","pm","issues"]],["부품·부자재",["parts","pchg","pcyc","matc"]],["기타",["links"]]];
+ var MG=[["현황",["home","daily"]],["호기별",null],["생산·정지",["week","stops","trial","check","edits","volume"]],["정비",["maint-log","pm","issues"]],["부품·부자재",["parts","pchg","pcyc","matc"]],["기타",["links"]]];
  $("tabs").innerHTML='<div class="mh">연세유업 업무 포털</div>'+MG.map(function(g){
   if(!g[1])return'<div class="cat">'+g[0]+'</div><div class="mcs">'+MC.map(function(n,i){var id="mc-"+n.toLowerCase();return'<a href="#'+id+'" class="'+(id===hs?"on":"")+'"><span class="dot" style="background:'+cv(i)+'"></span>'+n+'호기</a>'}).join("")+'</div>';
   var it=g[1].filter(function(k){return nm[k]});if(!it.length)return"";
   return'<div class="cat">'+g[0]+'</div>'+it.map(function(k){return'<a href="#'+k+'" class="'+(k===hs?"on":"")+'">'+nm[k]+(k==="check"?'<span class="gjn" id="gjn" hidden></span>':'')+'</a>'}).join("")}).join("");gjBadge();
  var ct=tabs.filter(function(t){return t[0]===hs})[0];$("mcur").innerHTML=(ct[2]!=null?'<span class="dot" style="background:'+cv(ct[2])+'"></span>':"")+ct[1];menu(false);
- $("pbar").classList.toggle("hide",hs==="links"||hs==="parts"||hs==="pchg"||hs==="pcyc"||hs==="maint-log"||hs==="pm"||hs==="daily"||hs==="edits"||hs==="check"||hs==="volume"||hs==="matc"||hs==="trial"||hs==="issues");
+ $("pbar").classList.toggle("hide",hs==="links"||hs==="parts"||hs==="pchg"||hs==="pcyc"||hs==="maint-log"||hs==="pm"||hs==="daily"||hs==="edits"||hs==="check"||hs==="volume"||hs==="matc"||hs==="trial"||hs==="issues"||hs==="week");
  if(hs==="home"){main.innerHTML=home();paintRL()}
  else if(hs==="stops"){main.innerHTML=stopsPage();stopsFill();$("sm").onchange=function(){SM=+this.value;stopsFill()};$("sq").oninput=function(){SQ=this.value.trim();stopsFill()}}
  else if(hs==="edits"){main.innerHTML=edPage();EDSHOW=100;$("edm").value=EDM;$("edc").value=EDC;$("edq").value=EDQ;$("edm").onchange=function(){EDM=+this.value;edFill()};$("edc").onchange=function(){EDC=this.value;edFill()};$("edq").oninput=function(){EDQ=this.value.trim();edFill()};edFill()}
@@ -1782,6 +1959,7 @@ function route(){
  else if(hs==="matc"){main.innerHTML=mcPage();mcWire()}
  else if(hs==="trial"){main.innerHTML=trPage();trWire()}
  else if(hs==="issues"){main.innerHTML=issAllPage();issAllWire()}
+ else if(hs==="week"){main.innerHTML=wkPage();wkWire()}
  else if(hs==="maint-log"||LPC[hs]){main.innerHTML=lpPage(hs);lpWire(hs)}
  else if(hs==="links"){main.innerHTML=links();if($("impgo"))$("impgo").onclick=impRun;
   $("la").onclick=function(){var n=$("ln").value.trim(),u=$("lu").value.trim();if(!n||!/^https?:\/\//.test(u))return;var ls=[];try{ls=JSON.parse(localStorage.getItem("portalLinks")||"[]")}catch(e){}ls.push({n:n.slice(0,40),u:u.slice(0,500)});try{localStorage.setItem("portalLinks",JSON.stringify(ls))}catch(e){}route()};
@@ -1879,7 +2057,7 @@ document.addEventListener("input",function(ev){if(ev.target&&ev.target.id==="rp"
 document.addEventListener("change",function(ev){var t=ev.target;if(!t||t.id!=="rp"||t.dataset.lastWarn===t.value)return;var hs=mcRpWarn();if(!hs.length||$("mcpre"))return;t.dataset.lastWarn=t.value;
  var d=document.createElement("div");d.id="mcpre";d.className="mcpop";d.setAttribute("role","alertdialog");d.innerHTML='<div class="mcpbox"><div class="mcph">⚠ 부자재 변경 제품입니다</div><div style="margin-bottom:6px">'+esc(MC[CM])+'호기 · '+esc(t.value)+'</div>'+hs.map(mcHitHtml).join('<hr style="border:0;border-top:1px solid var(--line)">')+'<div class="note" style="margin-top:6px">새 자재를 준비하고 확인한 뒤 생산을 시작하세요.</div><div class="bar" style="margin:10px 0 0;justify-content:flex-end"><button class="pri" type="button" id="mcprex">알겠습니다</button></div></div>';
  document.body.appendChild(d);mcImgFill(d);$("mcprex").onclick=function(){d.remove()}});
-function prepLine(){var e=$("rprl");if(!e)return;var p=CM>=0&&PREP[MC[CM]],h=p&&p.item?'<div class="mcbox" style="border-color:var(--warn);margin:8px 0 0">📋 <b>생산 준비</b> · '+esc(p.item)+' · 계획 '+fmt(p.plan)+' · 시간당 '+fmt(p.rate)+(p.note?' · '+esc(p.note):'')+' <span class="note">('+mcT(p.at||p.ts)+' 저장 · 생산 시작 때 시작 시각만 맞추면 됩니다)</span>'+(RRO?'':' <button type="button" id="rprx">준비 취소</button>')+'</div>':"";
+function prepLine(){wpLine();var e=$("rprl");if(!e)return;var p=CM>=0&&PREP[MC[CM]],h=p&&p.item?'<div class="mcbox" style="border-color:var(--warn);margin:8px 0 0">📋 <b>생산 준비</b> · '+esc(p.item)+' · 계획 '+fmt(p.plan)+' · 시간당 '+fmt(p.rate)+(p.note?' · '+esc(p.note):'')+' <span class="note">('+mcT(p.at||p.ts)+' 저장 · 생산 시작 때 시작 시각만 맞추면 됩니다)</span>'+(RRO?'':' <button type="button" id="rprx">준비 취소</button>')+'</div>':"";
  if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;var x=$("rprx");if(x)x.onclick=async function(){if(!confirm("생산 준비 내용을 지울까요?"))return;try{await prepClear(CM);var rp=$("rp");if(rp){rp.dataset.pf="";}prepLine();mcLive()}catch(e2){alert("지우지 못했습니다. 쓰기 권한을 확인하세요.")}}}}
 function prepFill(){var rp=$("rp");if(!rp||CM<0)return;prepLine();var p=PREP[MC[CM]];if(!p||!p.item||rp.dataset.ed||rp.dataset.pf===String(p.ts))return;rp.dataset.pf=String(p.ts);
  rp.value=p.item;if(p.plan&&$("rq"))$("rq").value=p.plan;if(p.rate&&$("rr"))$("rr").value=p.rate;if($("rn")&&p.note)$("rn").value=p.note;if($("rrc")&&p.recipe)$("rrc").value=p.recipe;if($("rgt")&&p.gtype)$("rgt").value=p.gtype;
@@ -2227,6 +2405,7 @@ function runPaint(){
    if(!nm0.length){var pm0={};PR.forEach(function(r){if(r.m===i0&&r.d>=PER.f&&r.d<=hi0){var k=D.I[r.i];pm0[k]=(pm0[k]||0)+r.q}});nm0=Object.keys(pm0).sort(function(a,b){return pm0[b]-pm0[a]})}
    if(rr&&rr.item){var oth=nm0.slice(1,3).join(" · ");hi1.className="note hitem now";hi1.innerHTML='<span class="ci"><i>생산 중</i><b title="'+esc(rr.item)+'">'+esc(rr.item)+'</b>'+(rr.recipe?'<em>'+esc(rr.recipe)+'</em>':'')+'</span>'+(oth?'<span class="oi">이 기간 · '+esc(oth)+'</span>':'')}
    else if(HL&&PREP[MC[i0]]&&PREP[MC[i0]].item){var pp0=PREP[MC[i0]],ph0='<span class="ci"><i style="background:var(--warn)">생산 준비</i><b title="'+esc(pp0.item)+'">'+esc(pp0.item)+'</b></span><span class="oi">계획 '+fmt(pp0.plan)+' · 시간당 '+fmt(pp0.rate)+'</span>';hi1.className="note hitem now";hi1.innerHTML=ph0}
+   else if(HL&&wpToday(i0)){var wp0=wpToday(i0);hi1.className="note hitem now wpd";hi1.innerHTML='<span class="ci"><i style="background:var(--muted,#888)">오늘 계획</i><b title="'+esc(wp0.item)+'">'+esc(wp0.item)+'</b></span><span class="oi">계획 '+fmt(wp0.plan)+'</span>'}
    else{hi1.className="note hitem";hi1.textContent=nm0.length?nm0.slice(0,2).join(" · ")+(nm0.length>2?" 외 "+(nm0.length-2)+"종":""):""}}var hs2=$("hsub"+i0);if(hs2)hs2.textContent=m2;
   var hb=$("hbar"+i0);if(hb){var lr2=cc0?null:lr;hb.style.width=cc0?Math.min(100,cc0.pct)+"%":(lr2&&lr2.plan?Math.min(100,lr2.produced/lr2.plan*100)+"%":"0");hb.style.background=op?"var(--bad)":(cc0?"var(--mF)":"var(--muted,#888)")}}
  var mg=$("mongrid");if(mg)mg.style.display=HL?"":"none";
@@ -2242,7 +2421,7 @@ function runPaint(){
    '<label>생산 시작<input type="datetime-local" id="rs" value="'+localIn(now)+'"></label>'+
    '<label>계획량<input type="number" id="rq" value="'+rDef(CM).plan+'" min="1" style="width:110px"></label>'+
    '<label>시간당 속도<input type="number" id="rr" value="'+rDef(CM).rate+'" min="1" style="width:100px"></label><label>특이사항<input id="rn" placeholder="예: Tank에 유액 채우고 생산" style="width:280px"></label>'+(NITRO.indexOf(CM)>=0?'<label>질소충진 레시피<select id="rrc"><option value="">선택 안 함</option><option>NOHI</option><option>HI</option></select></label>':'')+(GFT.indexOf(CM)>=0?'<label>선물포장 타입<select id="rgt"><option value="">선택 안 함</option>'+GTYM[CM].map(function(g){return'<option>'+g+'</option>'}).join("")+'</select></label>':'')+
-   '<label style="flex-direction:row;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="rtr" style="width:18px;height:18px">시생산</label><button class="pri" id="rgo"'+(RRO?" disabled":"")+'>생산 시작</button><button id="rprep"'+(RRO?" disabled":"")+' title="시작 시각 없이 제품·계획량·시간당 속도만 미리 저장합니다">생산 준비 저장</button></div><div id="rprl"></div><div id="rpw"></div><div id="rpv" class="note" style="margin-top:8px"></div><div id="rmsg" class="note"></div>'+(RRO?'<div class="note">읽기 전용이라 입력할 수 없습니다.</div>':'')+rHist();
+   '<label style="flex-direction:row;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="rtr" style="width:18px;height:18px">시생산</label><button class="pri" id="rgo"'+(RRO?" disabled":"")+'>생산 시작</button><button id="rprep"'+(RRO?" disabled":"")+' title="시작 시각 없이 제품·계획량·시간당 속도만 미리 저장합니다">생산 준비 저장</button></div><div id="rprl"></div><div id="wpl"></div><div id="rpw"></div><div id="rpv" class="note" style="margin-top:8px"></div><div id="rmsg" class="note"></div>'+(RRO?'<div class="note">읽기 전용이라 입력할 수 없습니다.</div>':'')+rHist();
    var pv=function(){var q=+$("rq").value,r=+$("rr").value;$("rpv").textContent=q>0&&r>0?"계획 생산 시간 약 "+dur(q/r*3600000)+" (정지 제외)":""};
    $("rq").oninput=$("rr").oninput=pv;pv();prepWire();
    $("rgo").onclick=function(){var st=new Date($("rs").value).getTime(),q=+$("rq").value,r=+$("rr").value;if(!isFinite(st)||!(q>0)||!(r>0)){$("rmsg").textContent="시작 시각, 계획량, 속도를 확인하세요.";return}rSave({item:$("rp").value.trim().slice(0,80),note:$("rn").value.trim().slice(0,200),recipe:$("rrc")?$("rrc").value:"",gtype:$("rgt")?$("rgt").value:"",start:st,plan:Math.round(q),rate:Math.round(r),stops:[],adj:null,trial:!!($("rtr")&&$("rtr").checked)});prepAfterStart(CM)};
@@ -2281,7 +2460,7 @@ async function runInit(){
   RDB.collection("run_cur").onSnapshot(function(sn){clearTimeout(tm);RLOAD=false;RUNMAP={};sn.docs.forEach(function(x){var d=x.data();if(d&&d.start&&d.plan&&d.rate)RUNMAP[x.id]=Object.assign({},d,{_mi:MC.indexOf(x.id)})});RMODE="";runPaint();trFill();SMODE="";stopPaint();asofPaint()},function(){RLOAD=false;RMODE="";runPaint()});
   try{DL=await claude.use("downloads");if(DL)["xls","xlsAll","runsX","appX","lpx","stx","gfx"].forEach(function(id){var e=$(id);if(e)e.style.display="inline-flex"})}catch(e){}
   RDB.collection("run_open").onSnapshot(function(sn){OPENMAP={};sn.docs.forEach(function(x){var d=x.data();if(d&&d.st)OPENMAP[x.id]=d});SMODE="";runPaint();stopPaint()},function(){});
-  RDB.collection("crew").onSnapshot(function(sn){CREW={};LEAD={};MATC=[];PREP={};ISS=[];DPA={};DPREADY=1;sn.docs.forEach(function(x){var d=x.data();if(x.id.indexOf("iss_")===0){if(d&&d.kind==="iss")ISS.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("dpa_")===0){if(d&&d.kind==="dpa")DPA[x.id.slice(4)]=d;return}if(x.id.indexOf("mat_")===0){if(d)MATC.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("prep_")===0){if(d&&d.item)PREP[x.id.slice(5)]=d;return}if(!d||!d.date)return;if(x.id.indexOf("lead_")===0)LEAD[d.date]=d.lead||{};else if(d.mi!=null)CREW[x.id]=d});crewLive();mcLive();issPaint();dpPaint()},function(){});
+  RDB.collection("crew").onSnapshot(function(sn){CREW={};LEAD={};MATC=[];PREP={};ISS=[];DPA={};WPL={};DPREADY=1;sn.docs.forEach(function(x){var d=x.data();if(x.id.indexOf("iss_")===0){if(d&&d.kind==="iss")ISS.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("dpa_")===0){if(d&&d.kind==="dpa")DPA[x.id.slice(4)]=d;return}if(x.id.indexOf("wp_")===0){if(d&&d.kind==="wp")WPL[x.id.slice(3)]=d;return}if(x.id.indexOf("mat_")===0){if(d)MATC.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("prep_")===0){if(d&&d.item)PREP[x.id.slice(5)]=d;return}if(!d||!d.date)return;if(x.id.indexOf("lead_")===0)LEAD[d.date]=d.lead||{};else if(d.mi!=null)CREW[x.id]=d});crewLive();mcLive();issPaint();dpPaint();wkPaint();wpLine()},function(){});
   RDB.collection("work_reports").onSnapshot(function(sn){WRP={};sn.docs.forEach(function(x){var d=x.data();if(d)WRP[x.id]=d});wrLoad(false)},function(){});
   RDB.collection("daily_reports").onSnapshot(function(sn){DRP={};sn.docs.forEach(function(x){var d=x.data();if(d)DRP[x.id]=d})},function(){});
   RDB.collection("gift_events").onSnapshot(function(sn){GEV=sn.docs.map(function(x){return Object.assign({},x.data()||{},{_id:x.id})}).filter(function(x){return x.date&&x.mi!=null});stopsLive()},function(){});
