@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="portal-build" content="20261223093354">
+<meta name="portal-build" content="20261223093044">
 <meta name="portal-build" content="20261223073543">
 <meta name="portal-build" content="20261223073521">
 <meta name="portal-build" content="20261223073445">
@@ -1855,7 +1857,7 @@ function wkCross(){var t=dkey(Date.now()),P={},C={},pd={},cd={};
 /* ---- 화면 ---- */
 function wkPage(){return'<div class="card"><h2>주간계획 넣기</h2><div class="note">주간생산계획 PDF와 주간근무계획 PDF를 고르면 표로 보여 줍니다. 확인하고 고친 뒤 [선택한 것 저장]을 눌러야 저장됩니다. PDF 파일은 이 PC에서만 읽고 어디에도 올리지 않습니다.</div>'
  +(RRO?'<div class="note mcwarn">보기 전용 화면이라 넣을 수 없습니다.</div>':'<div class="bar" style="margin:10px 0 0;align-items:center"><label class="note">PDF 파일 (여러 개 가능) <input type="file" id="wkf" accept="application/pdf,.pdf" multiple></label></div>')
- +'<div id="wkmsg" class="note" role="status" style="margin-top:6px"></div><div id="wkv"></div></div><div class="card"><h2>저장된 주간 생산계획</h2><div class="note">각 호기 화면의 「생산 진행」에서 [제품명·계획량 넣기]로 불러올 수 있습니다.</div><div id="wksv"></div></div>'}
+ +'<div id="wkmsg" class="note" role="status" style="margin-top:6px"></div><div id="wkv"></div></div><div class="card"><h2>저장된 주간 생산계획</h2><div class="note">각 호기 화면의 「생산 진행」에서 [제품명·계획량 넣기]로 불러올 수 있습니다. 근무자까지 한 표로 보려면 <a href="#wview">주간계획 보기</a>로 가세요.</div><div id="wksv"></div></div>'}
 function wkSel(r,i){return'<select data-wk="plan|'+i+'|mi" aria-label="호기">'+MC.map(function(n,j){return'<option value="'+j+'"'+(j===r.mi?" selected":"")+'>'+n+'호기</option>'}).join("")+'</select>'}
 function wkStH(s){var c={"new":"var(--good)",same:"var(--mute)",diff:"var(--warn)",del:"var(--bad)"}[s.k];return'<span class="wkst" style="color:'+c+'">'+s.t+'</span>'+(s.o?'<div class="note">지금: '+esc(s.o)+'</div>':'')}
 function wkChk(t,r,i){return'<input type="checkbox" data-wk="'+t+'|'+i+'|on"'+(r.on?" checked":"")+' aria-label="저장할지 선택">'}
@@ -1937,17 +1939,86 @@ async function wkSave(){
 function wpNext(i){var t=dkey(Date.now()),c=RUNMAP[MC[i]];return Object.keys(WPL).sort().filter(function(k){var w=WPL[k];return w.pmi===i&&w.date>=t&&!(c&&c.start&&dkey(c.start)===w.date)&&!RUNSALL.some(function(r){return r.mi===i&&r.start&&dkey(r.start)===w.date})}).map(function(k){return Object.assign({_k:k},WPL[k])})}
 function wpToday(i){var a=wpNext(i)[0];return a&&a.date===dkey(Date.now())?a:null}
 function wpLine(){var e=$("wpl");if(!e||CM<0)return;var a=wpNext(CM),h=a.length?'<div class="mcbox" style="border-color:var(--line);margin:8px 0 0"><b>📅 주간계획</b>'+a.map(function(w){return'<div class="wpli"><b>'+wkDay(w.date)+'</b><span>'+esc(w.item)+' · 계획 '+fmt(w.plan)+(w.time?' <span class="note">('+esc(w.time)+')</span>':'')+'</span>'+(RRO?'':'<button type="button" data-wpuse="'+esc(w._k)+'">제품명·계획량 넣기</button>')+'</div>'}).join("")+'</div>':"";if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}
+/* ==== 2026-12-23 주간계획 보기: 한 주의 생산계획·근무자·조장을 한 표로. 칸을 누르면 고침
+   읽고 쓰는 곳은 기존과 같음 (wp_ 생산계획, 근무자 문서, 조장 문서) ==== */
+var WVD="",WVE=null,WVM="";
+(function(){var s=document.createElement("style");s.textContent="@media (min-width:900px) and (max-height:840px){#tabs>a{padding-top:2px;padding-bottom:2px}#tabs .cat{padding-top:6px;padding-bottom:1px}#tabs .mcs a{padding-top:3px;padding-bottom:3px}}.wvt{border-collapse:separate;border-spacing:0;min-width:1040px;table-layout:fixed;width:100%}.wvt th,.wvt td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0;vertical-align:top;text-align:left;white-space:normal}.wvt th{padding:7px 8px;text-align:center}.wvt th.wvh{width:62px;position:sticky;left:0;z-index:1;background:var(--card,#fff);vertical-align:middle}.wvt th.now{box-shadow:inset 0 -3px 0 var(--accent)}.wvt .wvc{display:block;width:100%;min-height:62px;box-sizing:border-box;border:0;border-radius:0;background:none;color:inherit;font:inherit;font-size:12.5px;line-height:1.5;text-align:left;padding:7px 8px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}.wvt button.wvc{cursor:pointer}.wvt button.wvc:hover{background:rgba(60,110,200,.09)}.wvt button.wvc:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.wvc span{display:block}.wvc .p{font-weight:700}.wvc .q{color:var(--mute);font-size:11.5px;margin-bottom:3px}.wvc .e{color:var(--mute)}.wvc i{font-style:normal;color:var(--mute);margin-right:3px}.wvc mark{background:none;color:var(--bad);font-weight:700;text-decoration:underline}"
+ +".wvo{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;display:flex;align-items:center;justify-content:center;padding:14px}.wvb{background:var(--card,#fff);color:var(--ink);border-radius:12px;padding:16px 18px;width:100%;max-width:560px;max-height:92vh;overflow:auto;box-sizing:border-box}.wvb h3{margin:0 0 4px}.wvb h4{margin:14px 0 6px}.wvg{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;align-items:end}.wvb label{display:block;font-size:13px}.wvb input{display:block;width:100%;box-sizing:border-box;margin-top:3px}";document.head.appendChild(s)})();
+function wvMon(d){var x=new Date(d+"T12:00:00");return wkAdd(d,-((x.getDay()+6)%7))}
+/* 그날 실제로 쓰는 후포장 인원: 선물포장이면 g, 아니면 b */
+function wvB(c,i,d,z){var g=((c&&c.g&&c.g[z])||[]).filter(Boolean),b=((c&&c.d&&c.d[z]&&c.d[z].b)||[]).filter(Boolean);return g.length&&(!b.length||!giftNo(i,d))?g:b}
+function wvF(c,z){return((c&&c.d&&c.d[z]&&c.d[z].f)||[]).filter(Boolean)}
+/* 같은 날 같은 시간대에 두 호기에 있는 사람 */
+function wvDup(d){var o={},r={};["am","pm"].forEach(function(z){var m={};MC.forEach(function(n,i){var c=crGet(d,i);wvF(c,z).concat(wvB(c,i,d,z)).forEach(function(p){(m[p]=m[p]||[]).push(n)})});Object.keys(m).forEach(function(p){if(m[p].length>1){o[z+p]=1;(r[z]=r[z]||[]).push(p+" ("+m[p].join("·")+"호기)")}})});return{o:o,r:r}}
+function wvPage(){return'<div class="card"><h2>주간계획 보기</h2><div class="bar" style="margin:0 0 8px;align-items:center"><button type="button" data-wv="prev" aria-label="지난주">◀</button><b id="wvt" style="min-width:190px;text-align:center"></b><button type="button" data-wv="next" aria-label="다음 주">▶</button><button type="button" data-wv="now">이번 주</button><a href="#week">주간계획 넣기 (PDF)</a></div><div class="note">'+(RRO?'':'칸을 누르면 생산계획과 근무자를 고칠 수 있습니다. ')+'근무자는 전포장 / 후포장 순서입니다.</div><div id="wvmsg" class="note" role="status"></div><div id="wvw"></div><div id="wvv" class="tw" style="margin-top:8px"></div></div>'}
+function wvWire(){if(!WVD)WVD=wvMon(dkey(Date.now()));WVM="";wvPaint();wvToday()}
+function wvToday(){var e=$("wvv"),t=e&&e.querySelector("th.now"),f=e&&e.querySelector("th.wvh");if(t&&f)e.scrollLeft=e.scrollWidth>e.clientWidth?Math.max(0,t.offsetLeft-f.offsetWidth):0}
+function wvCell(d,i,dup){
+ var w=WPL[d+"_"+MC[i]],c=crGet(d,i),h="",N=function(a,z){return a.map(function(p){return dup[z+p]?"<mark>"+esc(p)+"</mark>":esc(p)}).join("·")};
+ if(w)h+='<span class="p">'+esc(w.item)+'</span><span class="q">계획 '+fmt(w.plan)+(w.time?" · "+esc(w.time):"")+'</span>';
+ else{var ru=RUNSALL.filter(function(r){return r.mi===i&&r.start&&dkey(r.start)===d}).map(function(r){return r.item}),cu=RUNMAP[MC[i]];if(cu&&cu.start&&dkey(cu.start)===d&&ru.indexOf(cu.item)<0)ru.push(cu.item);if(ru.length)h+='<span class="p">'+ru.filter(Boolean).map(esc).join(" / ")+'</span><span class="q">생산 기록</span>'}
+ ["am","pm"].forEach(function(z){var f=wvF(c,z),b=wvB(c,i,d,z);if(f.length||b.length)h+='<span><i>'+(z==="am"?"오전":"오후")+'</i>'+(N(f,z)||"-")+' / '+(N(b,z)||"-")+'</span>'});
+ if(!h)h='<span class="e">'+(RRO?"":"＋")+'</span>';
+ return RRO?'<div class="wvc">'+h+'</div>':'<button type="button" class="wvc" data-wv="cell|'+d+'|'+i+'" aria-label="'+esc(wkDay(d)+" "+MC[i]+"호기 고치기")+'">'+h+'</button>'}
+function wvPaint(){
+ var e=$("wvv");if(!e)return;var ds=[],t=dkey(Date.now()),k;for(k=0;k<7;k++)ds.push(wkAdd(WVD,k));
+ $("wvt").textContent=ds[0].slice(0,4)+"년 "+wkDay(ds[0])+" ~ "+wkDay(ds[6]);
+ var du=ds.map(wvDup),wn=[];ds.forEach(function(d,j){["am","pm"].forEach(function(z){(du[j].r[z]||[]).forEach(function(x){wn.push(wkDay(d)+" "+(z==="am"?"오전":"오후")+": "+x)})});
+  if(d>=t){var hp=MC.some(function(n){return WPL[d+"_"+n]}),hc=MC.some(function(n,i){return crLines(i,d)});if(hp&&hc)MC.forEach(function(n,i){var p=!!WPL[d+"_"+n],c=["am","pm"].some(function(z){return wvF(crGet(d,i),z).length});if(p&&!c)wn.push(wkDay(d)+" "+n+"호기: 생산계획은 있는데 근무자가 없습니다");if(!p&&c&&!RUNSALL.some(function(r){return r.mi===i&&r.start&&dkey(r.start)===d})&&!(RUNMAP[n]&&RUNMAP[n].start&&dkey(RUNMAP[n].start)===d))wn.push(wkDay(d)+" "+n+"호기: 근무자는 있는데 생산계획이 없습니다")})}});
+ var wh=wn.length?'<div class="wkwarn"><b>⚠ 확인하세요</b>'+wn.map(function(x){return'<div>'+esc(x)+(/\(/.test(x.slice(x.indexOf(": ")))?" 두 곳에 있습니다":"")+'</div>'}).join("")+'</div>':"",W=$("wvw");if(W.dataset.h!==wh){W.dataset.h=wh;W.innerHTML=wh}
+ var h='<table class="wvt"><tr><th class="wvh"></th>'+ds.map(function(d){return'<th class="'+(d===t?"now":"")+'">'+wkDay(d)+(d===t?" 오늘":"")+'</th>'}).join("")+'</tr><tr><th class="wvh">조장</th>'+ds.map(function(d){var l=LEAD[d]||{},x=l.am||l.pm?'<span><i>오전</i>'+esc(l.am||"-")+'</span><span><i>오후</i>'+esc(l.pm||"-")+'</span>':'<span class="e">'+(RRO?"":"＋")+'</span>';return'<td>'+(RRO?'<div class="wvc">'+x+'</div>':'<button type="button" class="wvc" style="min-height:0" data-wv="lead|'+d+'" aria-label="'+wkDay(d)+' 조장 고치기">'+x+'</button>')+'</td>'}).join("")+'</tr>'
+  +MC.map(function(n,i){return'<tr><th class="wvh"><span class="dot" style="background:'+cv(i)+'"></span> '+n+'호기</th>'+ds.map(function(d,j){return'<td>'+wvCell(d,i,du[j].o)+'</td>'}).join("")+'</tr>'}).join("")+'</table>';
+ if(e.dataset.h!==h){var fk=document.activeElement&&e.contains(document.activeElement)?document.activeElement.dataset.wv:"";e.dataset.h=h;e.innerHTML=h;if(fk)wvFoc(fk)}
+ var m=$("wvmsg");if(m&&m.textContent!==WVM)m.textContent=WVM}
+function wvFoc(k){[].forEach.call(document.querySelectorAll("#wvv [data-wv]"),function(b){if(b.dataset.wv===k)b.focus({preventScroll:true})})}
+function wvClose(){var b=$("wvbox"),k=WVE;if(b)b.remove();WVE=null;if(k)wvFoc(k)}
+function wvOpen(key){
+ if(RRO||!RDB)return;wvClose();WVE=key;var p=key.split("|"),d=p[1],h,I=function(id,l,v,x){return'<label>'+l+'<input id="'+id+'" value="'+esc(v||"")+'" '+(x||"")+'></label>'};
+ if(p[0]==="lead"){var l=LEAD[d]||{};h='<h3>'+wkDay(d)+' 조장</h3><div class="wvg">'+I("wvla","오전 조장",l.am,'maxlength="20"')+I("wvlp","오후 조장",l.pm,'maxlength="20"')+'</div>'}
+ else{var i=+p[2],w=WPL[d+"_"+MC[i]]||{},c=crGet(d,i),n=CRN[i],G=GFT.indexOf(i)>=0,bl='후포장 ('+n[1]+'명'+(G?' · 선물 2명':'')+')';
+  h='<h3>'+wkDay(d)+' '+MC[i]+'호기</h3><h4>생산계획</h4>'+I("wvi","제품명",w.item,'maxlength="80"')+'<div class="wvg" style="margin-top:8px">'+I("wvq","계획량 (개)",w.plan?fmt(w.plan):"",'inputmode="numeric"')+I("wvti","계획 시간",w.time,'maxlength="20" placeholder="09:00~22:00"')+'</div><h4>근무자 <span class="note">이름은 띄어쓰기로 나눕니다</span></h4><div class="wvg">'
+   +I("wvamf","오전 전포장 ("+n[0]+"명)",wvF(c,"am").join(" "))+I("wvamb","오전 "+bl,wvB(c,i,d,"am").join(" "))+I("wvpmf","오후 전포장 ("+n[0]+"명)",wvF(c,"pm").join(" "))+I("wvpmb","오후 "+bl,wvB(c,i,d,"pm").join(" "))+'</div>'}
+ var o=document.createElement("div");o.id="wvbox";o.className="wvo";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label","주간계획 고치기");
+ o.innerHTML='<div class="wvb">'+h+'<div id="wvem" class="note" role="alert" style="margin-top:10px;color:var(--bad)"></div><div class="bar" style="margin:10px 0 0;justify-content:flex-end"><button type="button" data-wv="close">취소</button><button type="button" class="pri" data-wv="save">저장</button></div></div>';
+ document.body.appendChild(o);[].forEach.call(o.querySelectorAll("input"),function(x){x.dataset.o=x.value});var f=o.querySelector("input");if(f)f.focus()}
+function wvNames(id){return $(id).value.trim().split(/[\s,·\/]+/).filter(Boolean).map(function(x){return x.slice(0,20)})}
+async function wvSave(){
+ if(!WVE||RRO||!RDB)return;var p=WVE.split("|"),d=p[1],now=Date.now(),B=document.querySelector("#wvbox [data-wv=save]"),say=function(t){$("wvem").textContent=t},ch=function(id){var x=$(id);return x.value.trim()!==x.dataset.o.trim()};
+ if(p[0]==="lead"){if(!ch("wvla")&&!ch("wvlp")){wvClose();return}var v={am:$("wvla").value.trim(),pm:$("wvlp").value.trim()};B.disabled=true;
+  try{await RDB.doc("crew/lead_"+d).set({date:d,kind:"lead",lead:v,ts:now});LEAD[d]=v}catch(e){B.disabled=false;say("저장하지 못했습니다. 인터넷 연결과 쓰기 권한을 확인하세요.");return}
+  WVM=wkDay(d)+" 조장을 저장했습니다.";wvClose();wvPaint();crewLive();return}
+ var i=+p[2],k=d+"_"+MC[i],it=$("wvi").value.trim(),q=+$("wvq").value.replace(/[^\d]/g,"")||0,tm=$("wvti").value.trim(),pc=ch("wvi")||ch("wvq")||ch("wvti"),cc=["wvamf","wvamb","wvpmf","wvpmb"].some(ch),n=CRN[i],G=GFT.indexOf(i)>=0,del=pc&&!it&&!q;
+ if(!pc&&!cc){wvClose();return}
+ if(pc&&!del&&(!it||!(q>0))){say("제품명과 계획량을 모두 넣으세요. 계획을 지우려면 둘 다 비우세요.");return}
+ var R={am:{f:wvNames("wvamf"),b:wvNames("wvamb")},pm:{f:wvNames("wvpmf"),b:wvNames("wvpmb")}},er="";
+ if(cc)["am","pm"].forEach(function(z){var l=z==="am"?"오전":"오후";if(R[z].f.length>n[0])er=l+" 전포장은 "+n[0]+"명까지 넣을 수 있습니다.";else if(R[z].b.length>(G?2:n[1]))er=l+" 후포장은 "+(G?2:n[1])+"명까지 넣을 수 있습니다."});
+ if(er){say(er);return}
+ if(del&&WPL[k]&&!confirm(wkDay(d)+" "+MC[i]+"호기 생산계획을 지울까요?"))return;
+ B.disabled=true;var pad=function(a,m){a=a.slice(0,m);while(a.length<m)a.push("");return a},done=[];
+ try{
+  if(pc){if(del){if(WPL[k]){await RDB.doc("crew/wp_"+k).delete();delete WPL[k]}}else{var w={kind:"wp",date:d,pmi:i,item:it.slice(0,80),plan:q,time:tm,ed:1,at:now,ts:now};await RDB.doc("crew/wp_"+k).set(w);WPL[k]=w}
+   ["wvi","wvq","wvti"].forEach(function(x){$(x).dataset.o=$(x).value});done.push("생산계획")}
+  if(cc){var cur=crGet(d,i)||{},nd={},g={},hg=false;["am","pm"].forEach(function(z){var gf=G&&R[z].b.length>1;nd[z]={f:pad(R[z].f,n[0]),b:pad(gf?[]:R[z].b,n[1])};g[z]=pad(gf?R[z].b:[],2);if(gf)hg=true});
+   var c=Object.assign({},cur,{date:d,mi:i,mc:MC[i]+"호기",d:nd,ts:now});if(hg||cur.g)c.g=g;await RDB.doc("crew/"+k).set(c);CREW[k]=c;done.push("근무자")}
+ }catch(e){B.disabled=false;say((done.length?"생산계획은 저장했지만 나머지를 ":"")+"저장하지 못했습니다. 인터넷 연결과 쓰기 권한을 확인하고 다시 누르세요.");return}
+ WVM=wkDay(d)+" "+MC[i]+"호기 "+(del?"생산계획을 지웠습니다."+(cc?" 근무자를 저장했습니다.":""):done.length>1?"생산계획과 근무자를 저장했습니다.":done[0]+(done[0]==="근무자"?"를":"을")+" 저장했습니다.");wvClose();wvPaint();crewLive()}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-wv]");if(!b)return;var a=b.dataset.wv;
+ if(a==="prev"||a==="next"||a==="now"){WVD=a==="now"?wvMon(dkey(Date.now())):wkAdd(WVD,a==="prev"?-7:7);WVM="";wvPaint()}
+ else if(a==="close")wvClose();else if(a==="save")wvSave();else wvOpen(a)});
+document.addEventListener("keydown",function(ev){var o=$("wvbox");if(!o||ev.isComposing)return;if(ev.key==="Escape")wvClose();else if(ev.key==="Enter"&&ev.target.tagName==="INPUT"){ev.preventDefault();var b=o.querySelector("[data-wv=save]");if(!b.disabled)wvSave()}
+ else if(ev.key==="Tab"){var a=[].slice.call(o.querySelectorAll("input,button")),x=ev.shiftKey?a[0]:a[a.length-1];if(document.activeElement===x){ev.preventDefault();(ev.shiftKey?a[a.length-1]:a[0]).focus()}}});
+window.addEventListener("hashchange",function(){if($("wvbox")){$("wvbox").remove();WVE=null}});
 function route(){
- var hs=(location.hash||"#home").slice(1),main=$("main"),mtabs=[["home","전체 현황"],["daily","일일현황보고"],["maint-log","정비 이력"],["pm","예방정비"],["stops","정지 이력"],["edits","수정 이력"],["check","기록 점검"],["parts","부품 재고"],["pchg","부품 교체 내역"],["pcyc","부품 교체 주기"],["matc","부자재 변경"],["links","바로가기"],["trial","시생산"],["issues","특이 현상 추적"],["week","주간계획 넣기"]];if(window.__GH)mtabs.splice(5,0,["volume","용량 관리"]);var tabs=mtabs.concat(MC.map(function(n,i){return["mc-"+n.toLowerCase(),n+"호기",i]}));
+ var hs=(location.hash||"#home").slice(1),main=$("main"),mtabs=[["home","전체 현황"],["daily","일일현황보고"],["maint-log","정비 이력"],["pm","예방정비"],["stops","정지 이력"],["edits","수정 이력"],["check","기록 점검"],["parts","부품 재고"],["pchg","부품 교체 내역"],["pcyc","부품 교체 주기"],["matc","부자재 변경"],["links","바로가기"],["trial","시생산"],["issues","특이 현상 추적"],["week","주간계획 넣기"],["wview","주간계획 보기"]];if(window.__GH)mtabs.splice(5,0,["volume","용량 관리"]);var tabs=mtabs.concat(MC.map(function(n,i){return["mc-"+n.toLowerCase(),n+"호기",i]}));
  if(!tabs.some(function(t){return t[0]===hs}))hs="home";CM=hs.indexOf("mc-")===0?MC.indexOf(hs.slice(3).toUpperCase()):-1;
  var nm={};mtabs.forEach(function(t){nm[t[0]]=t[1]});
- var MG=[["현황",["home","daily"]],["호기별",null],["생산·정지",["week","stops","trial","check","edits","volume"]],["정비",["maint-log","pm","issues"]],["부품·부자재",["parts","pchg","pcyc","matc"]],["기타",["links"]]];
+ var MG=[["현황",["home","wview","daily"]],["호기별",null],["생산·정지",["week","stops","trial","check","edits","volume"]],["정비",["maint-log","pm","issues"]],["부품·부자재",["parts","pchg","pcyc","matc"]],["기타",["links"]]];
  $("tabs").innerHTML='<div class="mh">연세유업 업무 포털</div>'+MG.map(function(g){
   if(!g[1])return'<div class="cat">'+g[0]+'</div><div class="mcs">'+MC.map(function(n,i){var id="mc-"+n.toLowerCase();return'<a href="#'+id+'" class="'+(id===hs?"on":"")+'"><span class="dot" style="background:'+cv(i)+'"></span>'+n+'호기</a>'}).join("")+'</div>';
   var it=g[1].filter(function(k){return nm[k]});if(!it.length)return"";
   return'<div class="cat">'+g[0]+'</div>'+it.map(function(k){return'<a href="#'+k+'" class="'+(k===hs?"on":"")+'">'+nm[k]+(k==="check"?'<span class="gjn" id="gjn" hidden></span>':'')+'</a>'}).join("")}).join("");gjBadge();
  var ct=tabs.filter(function(t){return t[0]===hs})[0];$("mcur").innerHTML=(ct[2]!=null?'<span class="dot" style="background:'+cv(ct[2])+'"></span>':"")+ct[1];menu(false);
- $("pbar").classList.toggle("hide",hs==="links"||hs==="parts"||hs==="pchg"||hs==="pcyc"||hs==="maint-log"||hs==="pm"||hs==="daily"||hs==="edits"||hs==="check"||hs==="volume"||hs==="matc"||hs==="trial"||hs==="issues"||hs==="week");
+ $("pbar").classList.toggle("hide",hs==="links"||hs==="parts"||hs==="pchg"||hs==="pcyc"||hs==="maint-log"||hs==="pm"||hs==="daily"||hs==="edits"||hs==="check"||hs==="volume"||hs==="matc"||hs==="trial"||hs==="issues"||hs==="week"||hs==="wview");
  if(hs==="home"){main.innerHTML=home();paintRL()}
  else if(hs==="stops"){main.innerHTML=stopsPage();stopsFill();$("sm").onchange=function(){SM=+this.value;stopsFill()};$("sq").oninput=function(){SQ=this.value.trim();stopsFill()}}
  else if(hs==="edits"){main.innerHTML=edPage();EDSHOW=100;$("edm").value=EDM;$("edc").value=EDC;$("edq").value=EDQ;$("edm").onchange=function(){EDM=+this.value;edFill()};$("edc").onchange=function(){EDC=this.value;edFill()};$("edq").oninput=function(){EDQ=this.value.trim();edFill()};edFill()}
@@ -1960,6 +2031,7 @@ function route(){
  else if(hs==="trial"){main.innerHTML=trPage();trWire()}
  else if(hs==="issues"){main.innerHTML=issAllPage();issAllWire()}
  else if(hs==="week"){main.innerHTML=wkPage();wkWire()}
+ else if(hs==="wview"){main.innerHTML=wvPage();wvWire()}
  else if(hs==="maint-log"||LPC[hs]){main.innerHTML=lpPage(hs);lpWire(hs)}
  else if(hs==="links"){main.innerHTML=links();if($("impgo"))$("impgo").onclick=impRun;
   $("la").onclick=function(){var n=$("ln").value.trim(),u=$("lu").value.trim();if(!n||!/^https?:\/\//.test(u))return;var ls=[];try{ls=JSON.parse(localStorage.getItem("portalLinks")||"[]")}catch(e){}ls.push({n:n.slice(0,40),u:u.slice(0,500)});try{localStorage.setItem("portalLinks",JSON.stringify(ls))}catch(e){}route()};
@@ -2460,7 +2532,7 @@ async function runInit(){
   RDB.collection("run_cur").onSnapshot(function(sn){clearTimeout(tm);RLOAD=false;RUNMAP={};sn.docs.forEach(function(x){var d=x.data();if(d&&d.start&&d.plan&&d.rate)RUNMAP[x.id]=Object.assign({},d,{_mi:MC.indexOf(x.id)})});RMODE="";runPaint();trFill();SMODE="";stopPaint();asofPaint()},function(){RLOAD=false;RMODE="";runPaint()});
   try{DL=await claude.use("downloads");if(DL)["xls","xlsAll","runsX","appX","lpx","stx","gfx"].forEach(function(id){var e=$(id);if(e)e.style.display="inline-flex"})}catch(e){}
   RDB.collection("run_open").onSnapshot(function(sn){OPENMAP={};sn.docs.forEach(function(x){var d=x.data();if(d&&d.st)OPENMAP[x.id]=d});SMODE="";runPaint();stopPaint()},function(){});
-  RDB.collection("crew").onSnapshot(function(sn){CREW={};LEAD={};MATC=[];PREP={};ISS=[];DPA={};WPL={};DPREADY=1;sn.docs.forEach(function(x){var d=x.data();if(x.id.indexOf("iss_")===0){if(d&&d.kind==="iss")ISS.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("dpa_")===0){if(d&&d.kind==="dpa")DPA[x.id.slice(4)]=d;return}if(x.id.indexOf("wp_")===0){if(d&&d.kind==="wp")WPL[x.id.slice(3)]=d;return}if(x.id.indexOf("mat_")===0){if(d)MATC.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("prep_")===0){if(d&&d.item)PREP[x.id.slice(5)]=d;return}if(!d||!d.date)return;if(x.id.indexOf("lead_")===0)LEAD[d.date]=d.lead||{};else if(d.mi!=null)CREW[x.id]=d});crewLive();mcLive();issPaint();dpPaint();wkPaint();wpLine()},function(){});
+  RDB.collection("crew").onSnapshot(function(sn){CREW={};LEAD={};MATC=[];PREP={};ISS=[];DPA={};WPL={};DPREADY=1;sn.docs.forEach(function(x){var d=x.data();if(x.id.indexOf("iss_")===0){if(d&&d.kind==="iss")ISS.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("dpa_")===0){if(d&&d.kind==="dpa")DPA[x.id.slice(4)]=d;return}if(x.id.indexOf("wp_")===0){if(d&&d.kind==="wp")WPL[x.id.slice(3)]=d;return}if(x.id.indexOf("mat_")===0){if(d)MATC.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("prep_")===0){if(d&&d.item)PREP[x.id.slice(5)]=d;return}if(!d||!d.date)return;if(x.id.indexOf("lead_")===0)LEAD[d.date]=d.lead||{};else if(d.mi!=null)CREW[x.id]=d});crewLive();mcLive();issPaint();dpPaint();wkPaint();wpLine();wvPaint()},function(){});
   RDB.collection("work_reports").onSnapshot(function(sn){WRP={};sn.docs.forEach(function(x){var d=x.data();if(d)WRP[x.id]=d});wrLoad(false)},function(){});
   RDB.collection("daily_reports").onSnapshot(function(sn){DRP={};sn.docs.forEach(function(x){var d=x.data();if(d)DRP[x.id]=d})},function(){});
   RDB.collection("gift_events").onSnapshot(function(sn){GEV=sn.docs.map(function(x){return Object.assign({},x.data()||{},{_id:x.id})}).filter(function(x){return x.date&&x.mi!=null});stopsLive()},function(){});
