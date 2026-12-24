@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="portal-build" content="20261224112642">
 <meta name="portal-build" content="20261223093354">
 <meta name="portal-build" content="20261223093044">
 <meta name="portal-build" content="20261223073543">
@@ -2141,7 +2142,12 @@ function prepWire(){var b=$("rprep");if(!b)return;b.onclick=async function(){if(
   b.disabled=true;try{await RDB.doc("crew/prep_"+X).set(d);PREP[X]=d;$("rp").dataset.pf=String(now);m.textContent="생산 준비를 저장했습니다. 생산을 시작할 때 시작 시각을 맞추고 [생산 시작]을 누르세요.";prepLine();mcLive()}catch(e){m.textContent="저장하지 못했습니다. 쓰기 권한을 확인하세요."}b.disabled=false};
  prepFill()}
 /* 생산 시작이 저장되면 그 호기의 생산 준비를 지움 */
-function prepAfterStart(i){setTimeout(function(){var r=RUNMAP[MC[i]];if(PREP[MC[i]]&&r&&r.start)prepClear(i).catch(function(){})},1500)}
+function prepAfterStart(i){var p=PREP[MC[i]],at=p&&(p.at||p.ts),n=0;if(!p)return;(function go(){setTimeout(function(){var q=PREP[MC[i]],r=RUNMAP[MC[i]];if(!q||(q.at||q.ts)!==at)return;if(r&&r.start)prepClear(i).catch(function(){PREP[MC[i]]=q;if(++n<10)go()});else if(++n<10)go()},1500)})()}
+/* 이미 생산에 쓴 준비가 남아 있으면 정리: 준비를 저장한 뒤에 시작했거나, 저장하고 10분 넘게 지나 끝난 생산이 있을 때
+   (10분은 PC마다 시계가 조금 다른 경우를 위한 여유) */
+function prepUsed(i){var p=PREP[MC[i]],at=p&&(p.at||p.ts),c=RUNMAP[MC[i]];if(!at)return false;if(c&&c.start>at)return true;return RUNSALL.some(function(r){return r.mi===i&&(r.start>at||(r.end&&r.end>at+6e5))})}
+function prepSweep(){var ch=0;MC.forEach(function(X,i){if(!PREP[X]||!prepUsed(i))return;ch=1;if(RRO||!RDB)delete PREP[X];else prepClear(i).catch(function(){})});if(ch){prepLine();mcLive()}}
+setInterval(function(){try{prepSweep()}catch(e){}},3000);
 /* ---- 더 확실한 알림: 화면 가운데 알림 창 + 화면 아래 깜빡이는 띠 (어느 화면에 있든) ---- */
 var MCSNZ={};try{MCSNZ=JSON.parse(localStorage.getItem("mcSnz")||"{}")||{}}catch(e){MCSNZ={}}
 function mcPend(){var out=[];for(var i=0;i<MC.length;i++)mcNow(i).forEach(function(x){if(!(x.c.acks||{})[x.k])out.push(x)});return out}
@@ -2532,7 +2538,7 @@ async function runInit(){
   RDB.collection("run_cur").onSnapshot(function(sn){clearTimeout(tm);RLOAD=false;RUNMAP={};sn.docs.forEach(function(x){var d=x.data();if(d&&d.start&&d.plan&&d.rate)RUNMAP[x.id]=Object.assign({},d,{_mi:MC.indexOf(x.id)})});RMODE="";runPaint();trFill();SMODE="";stopPaint();asofPaint()},function(){RLOAD=false;RMODE="";runPaint()});
   try{DL=await claude.use("downloads");if(DL)["xls","xlsAll","runsX","appX","lpx","stx","gfx"].forEach(function(id){var e=$(id);if(e)e.style.display="inline-flex"})}catch(e){}
   RDB.collection("run_open").onSnapshot(function(sn){OPENMAP={};sn.docs.forEach(function(x){var d=x.data();if(d&&d.st)OPENMAP[x.id]=d});SMODE="";runPaint();stopPaint()},function(){});
-  RDB.collection("crew").onSnapshot(function(sn){CREW={};LEAD={};MATC=[];PREP={};ISS=[];DPA={};WPL={};DPREADY=1;sn.docs.forEach(function(x){var d=x.data();if(x.id.indexOf("iss_")===0){if(d&&d.kind==="iss")ISS.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("dpa_")===0){if(d&&d.kind==="dpa")DPA[x.id.slice(4)]=d;return}if(x.id.indexOf("wp_")===0){if(d&&d.kind==="wp")WPL[x.id.slice(3)]=d;return}if(x.id.indexOf("mat_")===0){if(d)MATC.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("prep_")===0){if(d&&d.item)PREP[x.id.slice(5)]=d;return}if(!d||!d.date)return;if(x.id.indexOf("lead_")===0)LEAD[d.date]=d.lead||{};else if(d.mi!=null)CREW[x.id]=d});crewLive();mcLive();issPaint();dpPaint();wkPaint();wpLine();wvPaint()},function(){});
+  RDB.collection("crew").onSnapshot(function(sn){CREW={};LEAD={};MATC=[];PREP={};ISS=[];DPA={};WPL={};DPREADY=1;sn.docs.forEach(function(x){var d=x.data();if(x.id.indexOf("iss_")===0){if(d&&d.kind==="iss")ISS.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("dpa_")===0){if(d&&d.kind==="dpa")DPA[x.id.slice(4)]=d;return}if(x.id.indexOf("wp_")===0){if(d&&d.kind==="wp")WPL[x.id.slice(3)]=d;return}if(x.id.indexOf("mat_")===0){if(d)MATC.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("prep_")===0){if(d&&d.item)PREP[x.id.slice(5)]=d;return}if(!d||!d.date)return;if(x.id.indexOf("lead_")===0)LEAD[d.date]=d.lead||{};else if(d.mi!=null)CREW[x.id]=d});try{prepSweep()}catch(e){}crewLive();mcLive();issPaint();dpPaint();wkPaint();wpLine();wvPaint()},function(){});
   RDB.collection("work_reports").onSnapshot(function(sn){WRP={};sn.docs.forEach(function(x){var d=x.data();if(d)WRP[x.id]=d});wrLoad(false)},function(){});
   RDB.collection("daily_reports").onSnapshot(function(sn){DRP={};sn.docs.forEach(function(x){var d=x.data();if(d)DRP[x.id]=d})},function(){});
   RDB.collection("gift_events").onSnapshot(function(sn){GEV=sn.docs.map(function(x){return Object.assign({},x.data()||{},{_id:x.id})}).filter(function(x){return x.date&&x.mi!=null});stopsLive()},function(){});
