@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="portal-build" content="20261225084338">
+<meta name="portal-build" content="20261225084258">
 <meta name="portal-build" content="20261224112642">
 <meta name="portal-build" content="20261223093354">
 <meta name="portal-build" content="20261223093044">
@@ -1270,14 +1272,14 @@ function lpRow(k,x){
  if(k==="pchg")tds+='<td class="n">'+pchCumTxt(x)+'</td><td class="n">'+stkTxt(x.no)+'</td>'
  return'<tr>'+tds+'<td>'+(RRO?"":'<button data-lpe="'+k+'|'+esc(x._id)+'">수정</button> <button data-lpd="'+k+'|'+esc(x._id)+'">삭제</button>')+'</td></tr>'}
 function lpPage(k){
- if(k==="maint-log")return'<div class="card"><h2>정비 이력</h2>'+(RRO?"":'<div class="bar" style="margin:0 0 8px"><label>호기<select id="mlm">'+MC.map(function(n){return'<option value="'+n+'">'+n+'호기</option>'}).join("")+'</select></label><label>시작일<input type="date" id="mlf"></label><label>종료일<input type="date" id="mlt"></label><label>내용<input id="mln" value="예방정비" style="width:200px"></label><button class="pri" id="mladd">정비 일정 추가</button></div>')+'<div class="bar" style="margin:0 0 8px"><label>호기 보기<select id="lpf"><option value="all">전체</option>'+MC.map(function(n){return'<option value="'+n+'"'+(LPF===n?" selected":"")+'>'+n+'호기</option>'}).join("")+'</select></label></div><div id="lptbl"></div><div id="lpmsg" class="note"></div></div>';
+ if(k==="maint-log")return'<div class="card"><h2>정비 이력</h2>'+(RRO?"":'<div class="bar" style="margin:0 0 8px"><label>호기<select id="mlm">'+MC.map(function(n){return'<option value="'+n+'">'+n+'호기</option>'}).join("")+'</select></label><label>시작일<input type="date" id="mlf"></label><label>종료일<input type="date" id="mlt"></label><label>내용<input id="mln" value="예방정비" style="width:200px"></label></div><label class="mdlb">상세 내용 (선택)<textarea id="mldt" class="mdta" maxlength="2000" placeholder="예: 교체한 부품, 작업 순서, 확인한 상태 등을 자세히"></textarea></label><div class="bar" style="margin:0 0 12px"><button class="pri" id="mladd">정비 일정 추가</button></div>')+'<div class="bar" style="margin:0 0 8px"><label>호기 보기<select id="lpf"><option value="all">전체</option>'+MC.map(function(n){return'<option value="'+n+'"'+(LPF===n?" selected":"")+'>'+n+'호기</option>'}).join("")+'</select></label></div><div id="lptbl"></div><div id="lpmsg" class="note"></div></div>';
  var c=LPC[k];
  return'<div class="card"><h2>'+c.h+'</h2><div class="note" style="margin:0 0 8px">'+c.hint+'</div>'+(RRO?"":'<div class="bar" style="margin:0 0 8px;align-items:flex-end">'+c.f.map(function(f,i){return'<label>'+esc(f.l)+(f.opts?'<select id="lpi'+i+'">'+f.opts.map(function(o){return'<option>'+o+'</option>'}).join("")+'</select>':'<input id="lpi'+i+'" type="'+(f.t||(f.n?"number":"text"))+'"'+(f.n?' step="any" min="0" style="width:130px"':'')+'>')+'</label>'}).join("")+'<button class="pri" id="lpadd">추가</button></div>'+(k==="pchg"?'<div id="lpsh" class="note" style="margin:-4px 0 8px"></div>':''))+'<div class="bar" style="margin:0 0 8px"><label>호기 보기<select id="lpf"><option value="all">전체</option>'+MCO.map(function(n){return'<option'+(LPF===n?" selected":"")+'>'+n+'</option>'}).join("")+'</select></label>'+(k==="pchg"?'<label>설비 보기<select id="lpf2"><option value="all">전체</option>'+EQO.map(function(n){return'<option'+(LPE===n?" selected":"")+'>'+n+'</option>'}).join("")+'</select></label>':'')+'<button id="lpx" style="display:none;margin-left:auto">엑셀로 저장</button></div>'+(k==="pchg"?'<div class="bar" style="margin:0 0 8px;align-items:flex-end"><label>교체일 시작<input type="date" id="lpd1" value="'+LPDF+'"></label><label>교체일 끝<input type="date" id="lpd2" value="'+LPDT+'"></label><button id="lpdm">이번 달</button><button id="lpd30">최근 30일</button><button id="lpdall">전체 기간</button></div>':'')+'<div id="lpsum" class="note" style="margin:0 0 6px"></div><div id="lptbl"></div><div id="lpmsg" class="note"></div></div>';
 }
 function lpFill(){
  var k=(location.hash||"#home").slice(1),el=$("lptbl");if(!el||!(k==="maint-log"||LPC[k]))return;
  if(k==="maint-log"){var td=dkey(Date.now()),a=MAINT.filter(function(x){return LPF==="all"||MC[x.mi]===LPF}).sort(function(p,q){return p.from<q.from?1:-1});
-  el.innerHTML=a.length?'<div class="tw"><table><tr><th>호기</th><th>기간</th><th>정비 시 누적 가동시간</th><th>내용</th><th>상태</th><th></th></tr>'+a.map(function(x){var st=x.from<=td&&td<=x.to?"정비 중":(x.from>td?"예정":"종료");return'<tr><td>'+MC[x.mi]+'호기</td><td>'+esc(x.from)+' ~ '+esc(x.to)+'</td><td class="n">'+mtCumTxt(x)+'</td><td><b style="color:var(--warn);font-size:15px">'+esc(x.note)+'</b></td><td>'+st+'</td><td>'+who(x)+(RRO?"":'<button data-medit="'+esc(x._id)+'">수정</button> <button data-mdel="'+esc(x._id)+'">삭제</button>')+'</td></tr>'}).join("")+'</table></div><div class="note" style="margin-top:6px">정비 시 누적 가동시간: 정비 시작일이 끝날 때까지의 누적 가동시간입니다 (오늘이면 지금까지). 각 호기 카드의 누적 가동시간 기준값과 포털에 기록된 생산시간으로 자동 계산합니다. * = 그 호기의 기준값이 아직 입력되지 않아 포털 기록만 합산한 값.</div>':'<div class="empty">등록된 정비 이력이 없습니다.</div>';return}
+  el.innerHTML=a.length?'<div class="tw"><table><tr><th>호기</th><th>기간</th><th>정비 시 누적 가동시간</th><th>내용</th><th>상세 내용</th><th>상태</th><th></th></tr>'+a.map(function(x){var st=x.from<=td&&td<=x.to?"정비 중":(x.from>td?"예정":"종료");return'<tr><td>'+MC[x.mi]+'호기</td><td>'+esc(x.from)+' ~ '+esc(x.to)+'</td><td class="n">'+mtCumTxt(x)+'</td><td><b style="color:var(--warn);font-size:15px">'+esc(x.note)+'</b></td><td class="mdet">'+mdTd(x)+'</td><td>'+st+'</td><td>'+who(x)+(RRO?"":'<button data-medit="'+esc(x._id)+'">수정</button> <button data-mdel="'+esc(x._id)+'">삭제</button>')+'</td></tr>'}).join("")+'</table></div><div class="note" style="margin-top:6px">정비 시 누적 가동시간: 정비 시작일이 끝날 때까지의 누적 가동시간입니다 (오늘이면 지금까지). 각 호기 카드의 누적 가동시간 기준값과 포털에 기록된 생산시간으로 자동 계산합니다. * = 그 호기의 기준값이 아직 입력되지 않아 포털 기록만 합산한 값.</div>':'<div class="empty">등록된 정비 이력이 없습니다.</div>';return}
  var c=LPC[k],a=LPD[k].filter(function(x){return(LPF==="all"||x.mc===LPF)&&(k!=="pchg"||(LPE==="all"||x.eq===LPE)&&(!LPDF||(x.date||"")>=LPDF)&&(!LPDT||(x.date||"")<=LPDT))}).sort(c.sort);
  var sm=$("lpsum");if(sm)sm.textContent=k==="pchg"?((LPDF||LPDT?"기간 "+(LPDF||"처음")+" ~ "+(LPDT||"오늘")+" · ":"전체 기간 · ")+"교체 "+a.length+"건 · 수량 합계 "+fmt(a.reduce(function(t,x){return t+(+x.qty||0)},0))):"";
  var bn="";if(k==="pchg"&&!RRO){var ms=pchMissing();if(ms.length)bn='<div class="note" style="border:2px solid var(--warn);border-radius:8px;padding:8px 10px;margin:0 0 8px">11/2~11/5에 기록된 부품 교체 내역 '+ms.length+'건이 이 화면에 없습니다. <button class="pri" data-pchimp="1">가져오기</button> <span id="pchimsg"></span></div>'}
@@ -1291,7 +1293,7 @@ function lpWire(k){
  var f=$("lpf");if(f)f.onchange=function(){LPF=this.value;lpFill()};var xb=$("lpx");if(xb){xb.onclick=function(){lpXlsx(k)};if(DL)xb.style.display="inline-flex"}var f2=$("lpf2");if(f2)f2.onchange=function(){LPE=this.value;lpFill()};
  var m=$("lpmsg");
  if($("mladd"))$("mladd").onclick=async function(){var mi=MC.indexOf($("mlm").value),fr=$("mlf").value,t=$("mlt").value||fr,n=$("mln").value.trim().slice(0,60);if(!fr){m.textContent="시작일을 입력하세요.";return}if(t<fr){m.textContent="종료일이 시작일보다 빠릅니다.";return}
-  try{await RDB.collection("maint").add({mi:mi,from:fr,to:t,note:n||"정비",ts:Date.now()});$("mlf").value="";$("mlt").value="";m.textContent="추가했습니다."}catch(e){m.textContent="저장하지 못했습니다. 쓰기 권한을 확인하세요."}};
+  try{await RDB.collection("maint").add({mi:mi,from:fr,to:t,note:n||"정비",det:$("mldt").value.trim().slice(0,2000),ts:Date.now()});$("mlf").value="";$("mlt").value="";$("mldt").value="";m.textContent="추가했습니다."}catch(e){m.textContent="저장하지 못했습니다. 쓰기 권한을 확인하세요."}};
  if($("lpadd"))$("lpadd").onclick=async function(){var c=LPC[k],d={ts:Date.now()},i,ok=false;
   for(i=0;i<c.f.length;i++){var e=$("lpi"+i),v=e.value.trim();if(v!=="")ok=true;d[c.f[i].k]=c.f[i].n?(v===""?"":+v):v.slice(0,120)}
   if(!d.name&&!d.date){m.textContent="부품명을 입력하세요.";return}if(!d.name){m.textContent="부품명을 입력하세요.";return}
@@ -2009,17 +2011,86 @@ document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.targe
 document.addEventListener("keydown",function(ev){var o=$("wvbox");if(!o||ev.isComposing)return;if(ev.key==="Escape")wvClose();else if(ev.key==="Enter"&&ev.target.tagName==="INPUT"){ev.preventDefault();var b=o.querySelector("[data-wv=save]");if(!b.disabled)wvSave()}
  else if(ev.key==="Tab"){var a=[].slice.call(o.querySelectorAll("input,button")),x=ev.shiftKey?a[0]:a[a.length-1];if(document.activeElement===x){ev.preventDefault();(ev.shiftKey?a[a.length-1]:a[0]).focus()}}});
 window.addEventListener("hashchange",function(){if($("wvbox")){$("wvbox").remove();WVE=null}});
+/* ==== 2026-12-25 주간정비: 정비한 날·호기마다 정비 내용과 특이사항, 사진을 남김
+   저장: crew 컬렉션의 wm_ 문서 (규칙 변경 없음), 사진: mat_imgs ==== */
+var WML=[],WMF=null,WMM=-2,WMQ="",WMO=false,WMMSG="";
+(function(){var s=document.createElement("style");s.textContent=".mdet{white-space:pre-line;overflow-wrap:anywhere;min-width:220px;max-width:520px}.mdta{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 9px;box-sizing:border-box;width:100%;min-height:84px;resize:vertical}.mdlb{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);margin:0 0 8px;max-width:760px}.wmw{margin:16px 0 0;font-size:14px;font-weight:700}.wmc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}.wmc .h{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:baseline}.wmc .h b{font-size:15px}.wmc .tx{white-space:pre-line;overflow-wrap:anywhere;margin-top:6px}.wmc .sp{white-space:pre-line;overflow-wrap:anywhere;margin-top:8px;border-left:4px solid var(--warn);padding:2px 0 2px 10px}.wmc .sp b{color:var(--warn)}.wmc .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}.issf textarea,.issf input,.issf select{color:var(--ink);background:var(--card)}";document.head.appendChild(s)})();
+function wmNm(i){return i>=0?MC[i]+"호기":"공통"}
+function wmDay(k){var d=new Date(k+"T00:00:00");return(d.getMonth()+1)+"/"+d.getDate()+"("+"일월화수목금토"[d.getDay()]+")"}
+function wmFind(id){return WML.filter(function(x){return x._id===id})[0]}
+function wmPage(){return'<div class="card"><h2>주간정비</h2><div class="note">주간정비 때 한 일과 특이사항을 호기별로 남깁니다. 누적 가동시간은 정비한 날 기준으로 자동으로 표시합니다.</div>'
+ +(RRO?'':'<div class="bar" style="margin:10px 0 0"><button type="button" class="pri" data-wm="new">+ 주간정비 기록 추가</button><span class="note" id="wmok" style="color:var(--good);font-weight:600"></span></div>')+'<div id="wmform"></div>'
+ +'<div class="bar" style="margin:12px 0 0"><label>호기 보기<select id="wmm"><option value="-2">전체</option>'+MC.map(function(n,i){return'<option value="'+i+'">'+n+'호기</option>'}).join("")+'<option value="-1">공통</option></select></label><label>찾기<input id="wmq" placeholder="내용·특이사항·담당자" style="width:190px"></label><label><input type="checkbox" id="wmo"> 특이사항 있는 것만</label></div><div id="wmlist"></div></div>'}
+function wmWire(){WMF=null;WMMSG="";$("wmm").value=String(WMM);$("wmq").value=WMQ;$("wmo").checked=WMO;
+ $("wmm").onchange=function(){WMM=+this.value;wmPaint()};$("wmq").oninput=function(){WMQ=this.value.trim();wmPaint()};$("wmo").onchange=function(){WMO=this.checked;wmPaint()};wmPaint()}
+function wmPaint(){var L=$("wmlist");if(!L)return;var q=WMQ.toLowerCase();
+ var a=WML.filter(function(x){return(WMM===-2||x.wmi===WMM)&&(!WMO||x.spc)&&(!q||[x.note,x.spc,x.who].join(" ").toLowerCase().indexOf(q)>=0)}).sort(function(p,r){return p.from!==r.from?(p.from<r.from?1:-1):(p.wmi-r.wmi)||((p.at||0)-(r.at||0))}),wk="",h="";
+ a.forEach(function(x){var m=wvMon(x.from),id=esc(x._id),im=x.imgs||[];
+  if(m!==wk){wk=m;h+='<div class="wmw">'+m.slice(0,4)+'년 '+wmDay(m)+' ~ '+wmDay(wkAdd(m,6))+'</div>'}
+  h+='<div class="wmc"><div class="h"><b>'+(x.wmi>=0?'<span class="dot" style="background:'+cv(x.wmi)+'"></span>':'')+wmNm(x.wmi)+'</b><span>'+wmDay(x.from)+'</span>'+(x.wmi>=0?'<span class="note">누적 가동 '+mtCumTxt({mi:x.wmi,from:x.from})+'</span>':'')+(x.who?'<span class="note">담당 '+esc(x.who)+'</span>':'')
+   +(RRO?'':'<span style="margin-left:auto;white-space:nowrap"><button type="button" data-wm="ed|'+id+'">수정</button> <button type="button" data-wm="rm|'+id+'">삭제</button></span>')+'</div>'
+   +(x.note?'<div class="tx">'+esc(x.note)+'</div>':'')+(x.spc?'<div class="sp"><b>특이사항</b>\n'+esc(x.spc)+'</div>':'')
+   +(im.length?'<div class="mcth">'+im.map(function(z){return'<img data-mcai="'+esc(z.id)+'" data-wm="v|'+id+'" alt="사진" style="width:72px;height:72px">'}).join("")+'</div>':'')+'</div>'});
+ if(!h)h='<div class="empty">'+(WML.length?"조건에 맞는 기록이 없습니다.":"아직 주간정비 기록이 없습니다.")+'</div>';
+ if(L.dataset.h!==h){L.dataset.h=h;L.innerHTML=h}mcImgFill(L)}
+function wmForm(){var F=$("wmform");if(!F)return;var o=WMF;if($("wmok"))$("wmok").textContent=WMMSG;if(!o){F.innerHTML="";return}var v=o.v;
+ F.innerHTML='<div class="issf"><b>'+(o.id?"주간정비 기록 수정":"주간정비 기록 추가")+'</b><div class="row" style="margin-top:8px"><label>정비일<input type="date" id="wmd"></label><label>호기<select id="wmi">'+(o.id?'':'<option value="">선택하세요</option>')+MC.map(function(n,i){return'<option value="'+i+'">'+n+'호기</option>'}).join("")+'<option value="-1">공통</option></select></label><label>담당자<input id="wmwho" maxlength="40"></label></div>'
+  +'<label>정비 내용<textarea id="wmn" maxlength="2000" style="min-height:96px" placeholder="예: 충진부 청소, 체인 장력 조정, 그리스 주입"></textarea></label>'
+  +'<label>특이사항<textarea id="wms" maxlength="2000" style="min-height:96px" placeholder="예: 이송 벨트 한쪽이 닳아 있음, 다음 정비 때 교체 필요"></textarea></label>'
+  +(o.imgs.length?'<div class="mcth">'+o.imgs.map(function(z,k){return'<figure><img data-mcai="'+esc(z.id)+'" alt="첨부 사진"><button type="button" data-wm="px|'+k+'" aria-label="사진 빼기">✕</button></figure>'}).join("")+'</div>':'')
+  +'<div style="margin-top:6px"><button type="button" data-wm="pick">📷 사진 첨부</button> <span class="note">최대 6장 · 복사한 사진은 Ctrl+V로 붙여넣기</span><input type="file" id="wmfile" accept="image/*" multiple hidden></div>'
+  +'<div class="bar" style="margin:10px 0 0;align-items:center"><button type="button" class="pri" data-wm="save">저장</button><button type="button" data-wm="cancel">취소</button><span class="note" id="wmmsg"></span></div></div>';
+ $("wmd").value=v.d;$("wmi").value=v.i;$("wmwho").value=v.w;$("wmn").value=v.n;$("wms").value=v.s;mcImgFill(F);
+ $("wmfile").onchange=function(){var fs=[].slice.call(this.files||[]);this.value="";wmAdd(fs)}}
+function wmRead(){if(WMF&&$("wmd"))WMF.v={d:$("wmd").value,i:$("wmi").value,w:$("wmwho").value,n:$("wmn").value,s:$("wms").value}}
+async function wmAdd(fs){var o=WMF,n=0,bad=0,full=false;if(!o||o.busy)return;o.busy=1;if($("wmmsg"))$("wmmsg").textContent="사진 줄이는 중…";
+ for(var i=0;i<fs.length;i++){if(!fs[i]||!/^image\//.test(fs[i].type))continue;if(o.imgs.length>=6){full=true;break}
+  try{var r=await mcShrink(fs[i]),id="wm"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);MCIMG[id]=r.data;o.imgs.push({id:id,w:r.w,h:r.h,nw:1});n++}catch(e){bad++}}
+ o.busy=0;if(WMF!==o||!$("wmform"))return;wmRead();wmForm();$("wmmsg").textContent=(n?"사진 "+n+"장을 붙였습니다.":"")+(full?" 사진은 6장까지 붙일 수 있습니다.":"")+(bad?" 읽지 못한 사진 "+bad+"장":"")}
+document.addEventListener("paste",function(ev){if(!WMF||!$("wmd")||!ev.clipboardData)return;var fs=[].slice.call(ev.clipboardData.files||[]).filter(function(f){return/^image\//.test(f.type)});if(fs.length){ev.preventDefault();wmAdd(fs)}});
+async function wmSave(b){var o=WMF,m=$("wmmsg");if(!o||RRO||!RDB)return;if(o.busy){m.textContent="사진을 처리하는 중입니다. 잠시 뒤 다시 눌러 주세요.";return}wmRead();var v=o.v,old=o.id?wmFind(o.id):null;
+ if(o.id&&!old){m.textContent="다른 곳에서 이 기록이 삭제되었습니다.";return}
+ if(!v.d){m.textContent="정비일을 입력하세요.";return}if(v.d>dkey(Date.now())){m.textContent="정비일이 오늘보다 늦습니다. 날짜를 확인하세요.";return}
+ if(v.i===""){m.textContent="호기를 선택하세요.";return}if(!v.n.trim()&&!v.s.trim()){m.textContent="정비 내용이나 특이사항을 적어 주세요.";return}
+ b.disabled=true;o.busy=1;var id=o.id||"wm_"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nw=o.imgs.filter(function(z){return z.nw});
+ function fail(t){b.disabled=false;o.busy=0;m.textContent=t}
+ for(var q=0;q<nw.length;q++){m.textContent="사진 저장 중… ("+(q+1)+"/"+nw.length+")";try{await RDB.doc("mat_imgs/"+nw[q].id).set({mat:id,data:MCIMG[nw[q].id],w:nw[q].w,h:nw[q].h,ts:Date.now()});delete nw[q].nw}catch(e){fail("사진을 저장하지 못했습니다. 인터넷 연결을 확인하세요.");return}}
+ /* date·mi 를 쓰지 않음: 새로고침 전의 옛 화면이 근무자 기록으로 읽지 않게 */
+ var doc=old?Object.assign({},old):{kind:"wm",at:Date.now()};delete doc._id;Object.assign(doc,{from:v.d,wmi:+v.i,_mi:+v.i,who:v.w.trim().slice(0,40),note:v.n.trim().slice(0,2000),spc:v.s.trim().slice(0,2000),imgs:o.imgs.map(function(z){return{id:z.id,w:z.w,h:z.h}}),ts:Date.now()});
+ m.textContent="저장 중…";
+ try{await RDB.doc("crew/"+id).set(doc)}catch(e){fail("저장하지 못했습니다. 인터넷 연결을 확인하세요.");return}
+ if(old)issDelImgs((old.imgs||[]).filter(function(z){return!doc.imgs.some(function(y){return y.id===z.id})}));
+ try{localStorage.setItem("wmBy",doc.who)}catch(e){}
+ if(WMF===o){WMF=null;WMMSG=wmDay(v.d)+" "+wmNm(+v.i)+" 기록을 저장했습니다.";wmForm()}}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-wm]");if(!b)return;var p=b.getAttribute("data-wm").split("|"),k=p[0],x=p[1]&&wmFind(p[1]);
+ if(k==="v"){if(x)mcView({title:"주간정비 · "+wmNm(x.wmi)+" "+wmDay(x.from),imgs:x.imgs||[]});return}
+ if(RRO||!RDB)return;
+ if(k==="save"){wmSave(b);return}
+ if(k==="pick"){$("wmfile").click();return}
+ if(k==="px"){if(WMF&&!WMF.busy){wmRead();WMF.imgs.splice(+p[1],1);wmForm()}return}
+ if(k==="cancel"){WMF=null;wmForm();return}
+ if(k==="new"||k==="ed"){if(k==="ed"&&!x)return;
+  if(WMF){wmRead();if((k==="ed"||WMF.id||WMF.v.n||WMF.v.s||WMF.imgs.length)&&(WMF.v.n||WMF.v.s||WMF.imgs.length)&&!confirm("작성 중인 내용이 있습니다. 저장하지 않고 새로 열까요?"))return}
+  var by="";try{by=localStorage.getItem("wmBy")||""}catch(e){}WMMSG="";
+  WMF=x?{id:x._id,imgs:(x.imgs||[]).map(function(z){return Object.assign({},z)}),v:{d:x.from,i:String(x.wmi),w:x.who||"",n:x.note||"",s:x.spc||""}}:{id:null,imgs:[],v:{d:dkey(Date.now()),i:WMM>-2?String(WMM):"",w:by,n:"",s:""}};
+  wmForm();$("wmform").scrollIntoView({block:"nearest"});$(x?"wmn":"wmi").focus({preventScroll:true});return}
+ if(k==="rm"&&x){if(!confirm(wmDay(x.from)+" "+wmNm(x.wmi)+" 주간정비 기록을 지울까요?"+((x.imgs||[]).length?" 사진 "+x.imgs.length+"장도 함께 지워집니다.":"")))return;
+  Promise.resolve(RDB.doc("crew/"+x._id).delete()).then(function(){issDelImgs(x.imgs);if(WMF&&WMF.id===x._id){WMF=null;wmForm()}}).catch(function(){alert("지우지 못했습니다.")})}
+});
+/* 생산 기록·가동시간이 나중에 불러와져도 누적 가동시간이 맞게 다시 그림 */
+setInterval(function(){try{wmPaint()}catch(e){}},5000);
+/* ==== 주간정비 끝 ==== */
 function route(){
- var hs=(location.hash||"#home").slice(1),main=$("main"),mtabs=[["home","전체 현황"],["daily","일일현황보고"],["maint-log","정비 이력"],["pm","예방정비"],["stops","정지 이력"],["edits","수정 이력"],["check","기록 점검"],["parts","부품 재고"],["pchg","부품 교체 내역"],["pcyc","부품 교체 주기"],["matc","부자재 변경"],["links","바로가기"],["trial","시생산"],["issues","특이 현상 추적"],["week","주간계획 넣기"],["wview","주간계획 보기"]];if(window.__GH)mtabs.splice(5,0,["volume","용량 관리"]);var tabs=mtabs.concat(MC.map(function(n,i){return["mc-"+n.toLowerCase(),n+"호기",i]}));
+ var hs=(location.hash||"#home").slice(1),main=$("main"),mtabs=[["home","전체 현황"],["daily","일일현황보고"],["maint-log","정비 이력"],["pm","예방정비"],["stops","정지 이력"],["edits","수정 이력"],["check","기록 점검"],["parts","부품 재고"],["pchg","부품 교체 내역"],["pcyc","부품 교체 주기"],["matc","부자재 변경"],["links","바로가기"],["trial","시생산"],["issues","특이 현상 추적"],["week","주간계획 넣기"],["wview","주간계획 보기"],["wmt","주간정비"]];if(window.__GH)mtabs.splice(5,0,["volume","용량 관리"]);var tabs=mtabs.concat(MC.map(function(n,i){return["mc-"+n.toLowerCase(),n+"호기",i]}));
  if(!tabs.some(function(t){return t[0]===hs}))hs="home";CM=hs.indexOf("mc-")===0?MC.indexOf(hs.slice(3).toUpperCase()):-1;
  var nm={};mtabs.forEach(function(t){nm[t[0]]=t[1]});
- var MG=[["현황",["home","wview","daily"]],["호기별",null],["생산·정지",["week","stops","trial","check","edits","volume"]],["정비",["maint-log","pm","issues"]],["부품·부자재",["parts","pchg","pcyc","matc"]],["기타",["links"]]];
+ var MG=[["현황",["home","wview","daily"]],["호기별",null],["생산·정지",["week","stops","trial","check","edits","volume"]],["정비",["maint-log","wmt","pm","issues"]],["부품·부자재",["parts","pchg","pcyc","matc"]],["기타",["links"]]];
  $("tabs").innerHTML='<div class="mh">연세유업 업무 포털</div>'+MG.map(function(g){
   if(!g[1])return'<div class="cat">'+g[0]+'</div><div class="mcs">'+MC.map(function(n,i){var id="mc-"+n.toLowerCase();return'<a href="#'+id+'" class="'+(id===hs?"on":"")+'"><span class="dot" style="background:'+cv(i)+'"></span>'+n+'호기</a>'}).join("")+'</div>';
   var it=g[1].filter(function(k){return nm[k]});if(!it.length)return"";
   return'<div class="cat">'+g[0]+'</div>'+it.map(function(k){return'<a href="#'+k+'" class="'+(k===hs?"on":"")+'">'+nm[k]+(k==="check"?'<span class="gjn" id="gjn" hidden></span>':'')+'</a>'}).join("")}).join("");gjBadge();
  var ct=tabs.filter(function(t){return t[0]===hs})[0];$("mcur").innerHTML=(ct[2]!=null?'<span class="dot" style="background:'+cv(ct[2])+'"></span>':"")+ct[1];menu(false);
- $("pbar").classList.toggle("hide",hs==="links"||hs==="parts"||hs==="pchg"||hs==="pcyc"||hs==="maint-log"||hs==="pm"||hs==="daily"||hs==="edits"||hs==="check"||hs==="volume"||hs==="matc"||hs==="trial"||hs==="issues"||hs==="week"||hs==="wview");
+ $("pbar").classList.toggle("hide",hs==="links"||hs==="parts"||hs==="pchg"||hs==="pcyc"||hs==="maint-log"||hs==="pm"||hs==="daily"||hs==="edits"||hs==="check"||hs==="volume"||hs==="matc"||hs==="trial"||hs==="issues"||hs==="week"||hs==="wview"||hs==="wmt");
  if(hs==="home"){main.innerHTML=home();paintRL()}
  else if(hs==="stops"){main.innerHTML=stopsPage();stopsFill();$("sm").onchange=function(){SM=+this.value;stopsFill()};$("sq").oninput=function(){SQ=this.value.trim();stopsFill()}}
  else if(hs==="edits"){main.innerHTML=edPage();EDSHOW=100;$("edm").value=EDM;$("edc").value=EDC;$("edq").value=EDQ;$("edm").onchange=function(){EDM=+this.value;edFill()};$("edc").onchange=function(){EDC=this.value;edFill()};$("edq").oninput=function(){EDQ=this.value.trim();edFill()};edFill()}
@@ -2033,6 +2104,7 @@ function route(){
  else if(hs==="issues"){main.innerHTML=issAllPage();issAllWire()}
  else if(hs==="week"){main.innerHTML=wkPage();wkWire()}
  else if(hs==="wview"){main.innerHTML=wvPage();wvWire()}
+  else if(hs==="wmt"){main.innerHTML=wmPage();wmWire()}
  else if(hs==="maint-log"||LPC[hs]){main.innerHTML=lpPage(hs);lpWire(hs)}
  else if(hs==="links"){main.innerHTML=links();if($("impgo"))$("impgo").onclick=impRun;
   $("la").onclick=function(){var n=$("ln").value.trim(),u=$("lu").value.trim();if(!n||!/^https?:\/\//.test(u))return;var ls=[];try{ls=JSON.parse(localStorage.getItem("portalLinks")||"[]")}catch(e){}ls.push({n:n.slice(0,40),u:u.slice(0,500)});try{localStorage.setItem("portalLinks",JSON.stringify(ls))}catch(e){}route()};
@@ -2234,9 +2306,9 @@ var RDB=null,RUN=null,RUNS=[],RMODE="",RLOAD=true,RRO=/[?&]view=1(&|$)/.test(loc
 var US=null,DC={},ELOG=[],EDSHOW=100,EDQ="",EDM=-1,EDC="";
 /* 수정 이력(edit_log): 모든 추가·수정·삭제를 언제·무엇을·어떤 값에서 어떤 값으로 바꿨는지 따로 쌓음 */
 var EDCOL={run_cur:"생산 진행",runs_log:"생산 기록",stops_log:"정지 기록",run_open:"정지 중",speed_log:"속도 조정",maint:"정비 일정",pm_log:"예방정비",part_stock:"부품 재고",part_changes:"부품 교체",part_cycles:"부품 교체 주기",parts:"부품",hours:"가동시간",crew:"근무자",daily_reports:"일일현황보고",gift_events:"선물포장기",work_reports:"작업일보 입력"};
-var EDF={item:"제품",recipe:"레시피",note:"메모",plan:"계획",rate:"시간당",start:"시작",end:"종료",stops:"정지 구간",adj:"실적 보정",produced:"생산량",actual:"실적",stopMin:"정지(분)",gjk:"점검 확인",date:"일자",st:"시작",en:"종료",sMs:"시작",eMs:"종료",min:"분",eq:"설비",loc:"위치",prob:"문제점",act:"조치",from:"시작일",to:"종료일",spd:"속도",loss:"손실(분)",cause:"원인",ex:"가동률 제외",qty:"수량",used:"중고 수량",no:"부품번호",mi:"호기"};
+var EDF={item:"제품",recipe:"레시피",note:"메모",plan:"계획",rate:"시간당",start:"시작",end:"종료",stops:"정지 구간",adj:"실적 보정",produced:"생산량",actual:"실적",stopMin:"정지(분)",gjk:"점검 확인",date:"일자",st:"시작",en:"종료",sMs:"시작",eMs:"종료",min:"분",eq:"설비",loc:"위치",prob:"문제점",act:"조치",from:"시작일",to:"종료일",spd:"속도",loss:"손실(분)",cause:"원인",ex:"가동률 제외",qty:"수량",used:"중고 수량",no:"부품번호",mi:"호기",det:"상세 내용",spc:"특이사항",imgs:"사진",wmi:"호기"};
 var EDSKIP={byN:1,ebyN:1,eat:1,ts:1,_id:1,_mi:1,qts:1,mc:1,sMs:1,eMs:1};
-function edVal(k,v){if(v==null||v==="")return"-";if(typeof v==="number"&&v>1e12){var d=new Date(v);return(d.getMonth()+1)+"/"+d.getDate()+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
+function edVal(k,v){if(k==="imgs"&&Array.isArray(v))return v.length+"장";if(k==="wmi"&&v!=null)return wmNm(v);if(v==null||v==="")return"-";if(typeof v==="number"&&v>1e12){var d=new Date(v);return(d.getMonth()+1)+"/"+d.getDate()+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
  if(k==="stops"&&Array.isArray(v))return v.length+"회";if(k==="adj"&&typeof v==="object")return v.q!=null?String(v.q):"있음";if(k==="mi"&&MC[v])return MC[v]+"호기";if(typeof v==="boolean")return v?"예":"아니오";
  var s=typeof v==="object"?JSON.stringify(v):String(v);return s.length>60?s.slice(0,60)+"…":s}
 function edDiff(a,b){var ch=[],ks={};Object.keys(a||{}).concat(Object.keys(b||{})).forEach(function(k){ks[k]=1});
@@ -2265,7 +2337,7 @@ function edFill(){var el=$("edl");if(!el)return;var q=EDQ.toLowerCase();
  if(!a.length){el.innerHTML='<div class="empty">'+(ELOG.length?'조건에 맞는 이력이 없습니다.':'아직 기록된 수정 이력이 없습니다. 이제부터 입력·수정·삭제하는 내용이 여기에 쌓입니다.')+'</div>';return}
  el.innerHTML='<div class="tw"><table><tr><th>시각</th><th>구분</th><th>대상</th><th>바뀐 내용</th></tr>'+a.slice(0,EDSHOW).map(function(x){var o=EDOP[x.op]||[x.op,"var(--mute)"],d=new Date(x.at);
   var ch=x.op==="edit"?(x.ch||[]).map(function(c){return'<div><span class="note">'+esc(c[0])+'</span> '+esc(c[1])+' → <b>'+esc(c[2])+'</b></div>'}).join(""):(x.op==="del"?'<span class="note">삭제됨</span>':'<span class="note">새로 입력</span>');
-  return'<tr><td style="white-space:nowrap">'+(d.getMonth()+1)+'/'+d.getDate()+' '+("0"+d.getHours()).slice(-2)+':'+("0"+d.getMinutes()).slice(-2)+'</td><td><span class="pill" style="color:'+o[1]+'">'+o[0]+'</span></td><td>'+esc(EDCOL[x.col]||x.col)+(x.mi>=0&&MC[x.mi]?' · '+MC[x.mi]+'호기':'')+(x.day?' · '+esc(x.day):'')+(x.what?'<div class="note">'+esc(x.what)+'</div>':'')+'</td><td>'+ch+'</td></tr>'}).join("")+'</table></div>'+(a.length>EDSHOW||ELOG.length>=EDLIM?'<div style="margin-top:8px"><button id="edmore">더 보기 ('+Math.min(EDSHOW,a.length)+(ELOG.length>=EDLIM?' / 이전 이력 더 불러오기':' / '+a.length)+')</button></div>':'');
+  return'<tr><td style="white-space:nowrap">'+(d.getMonth()+1)+'/'+d.getDate()+' '+("0"+d.getHours()).slice(-2)+':'+("0"+d.getMinutes()).slice(-2)+'</td><td><span class="pill" style="color:'+o[1]+'">'+o[0]+'</span></td><td>'+esc(/^wm_/.test(x.id||"")?"주간정비":EDCOL[x.col]||x.col)+(x.mi>=0&&MC[x.mi]?' · '+MC[x.mi]+'호기':'')+(x.day?' · '+esc(x.day):'')+(x.what?'<div class="note">'+esc(x.what)+'</div>':'')+'</td><td>'+ch+'</td></tr>'}).join("")+'</table></div>'+(a.length>EDSHOW||ELOG.length>=EDLIM?'<div style="margin-top:8px"><button id="edmore">더 보기 ('+Math.min(EDSHOW,a.length)+(ELOG.length>=EDLIM?' / 이전 이력 더 불러오기':' / '+a.length)+')</button></div>':'');
  var mb=$("edmore");if(mb)mb.onclick=function(){EDSHOW+=100;if(EDSHOW>ELOG.length&&ELOG.length>=EDLIM){EDLIM+=300;edSub()}else edFill()}}
 /* 수정 이력은 최근 것부터 EDLIM건만 불러오고, '더 보기'로 늘림 (읽기 횟수 절약) */
 var EDLIM=200,EDUN=null;
@@ -2323,17 +2395,18 @@ function mdt(k){var p=k.split("-");return+p[1]+"/"+ +p[2]}
 function maintPaint(){
  var b=$("maintbody");if(!b)return;
  if(b.dataset.m!==String(CM)){b.dataset.m=String(CM);
-  b.innerHTML=(RRO?"":'<div class="bar" style="margin:0 0 8px"><label>시작일<input type="date" id="mf"></label><label>종료일<input type="date" id="mt"></label><label>내용<input id="mn" value="예방정비" style="width:200px"></label><button class="pri" id="madd2">정비 일정 추가</button></div>')+'<div id="mlist"></div><div id="mmsg" class="note"></div>';
+  b.innerHTML=(RRO?"":'<div class="bar" style="margin:0 0 8px"><label>시작일<input type="date" id="mf"></label><label>종료일<input type="date" id="mt"></label><label>내용<input id="mn" value="예방정비" style="width:200px"></label></div><label class="mdlb">상세 내용 (선택)<textarea id="mdt2" class="mdta" maxlength="2000" placeholder="예: 교체한 부품, 작업 순서, 확인한 상태 등을 자세히"></textarea></label><div class="bar" style="margin:0 0 12px"><button class="pri" id="madd2">정비 일정 추가</button></div>')+'<div id="mlist"></div><div id="mmsg" class="note"></div>';
   if($("madd2"))$("madd2").onclick=async function(){var f=$("mf").value,t=$("mt").value||f,n=$("mn").value.trim().slice(0,60);if(!f){$("mmsg").textContent="시작일을 입력하세요.";return}if(t<f){$("mmsg").textContent="종료일이 시작일보다 빠릅니다.";return}
-   try{await RDB.collection("maint").add({mi:CM,from:f,to:t,note:n||"정비",ts:Date.now()});$("mf").value="";$("mt").value="";$("mmsg").textContent="추가했습니다."}catch(e){$("mmsg").textContent="저장하지 못했습니다. 쓰기 권한을 확인하세요."}}}
+   try{await RDB.collection("maint").add({mi:CM,from:f,to:t,note:n||"정비",det:$("mdt2").value.trim().slice(0,2000),ts:Date.now()});$("mf").value="";$("mt").value="";$("mdt2").value="";$("mmsg").textContent="추가했습니다."}catch(e){$("mmsg").textContent="저장하지 못했습니다. 쓰기 권한을 확인하세요."}}}
  var a=MAINT.filter(function(x){return x.mi===CM}).sort(function(p,q){return p.from<q.from?1:-1}),td=dkey(Date.now());
- $("mlist").innerHTML=a.length?'<div class="tw"><table><tr><th>기간</th><th>내용</th><th>상태</th><th></th></tr>'+a.map(function(x){var st=x.from<=td&&td<=x.to?"정비 중":(x.from>td?"예정":"종료");return'<tr><td>'+esc(x.from)+' ~ '+esc(x.to)+'</td><td><b style="color:var(--warn);font-size:15px">'+esc(x.note)+'</b></td><td>'+st+'</td><td>'+who(x)+(RRO?"":'<button data-medit="'+esc(x._id)+'">수정</button> <button data-mdel="'+esc(x._id)+'">삭제</button>')+'</td></tr>'}).join("")+'</table></div>':'<div class="note">등록된 정비 일정이 없습니다. 정비 기간을 넣으면 전체 현황에 "정비 중"으로 표시됩니다.</div>';
+ $("mlist").innerHTML=a.length?'<div class="tw"><table><tr><th>기간</th><th>내용</th><th>상세 내용</th><th>상태</th><th></th></tr>'+a.map(function(x){var st=x.from<=td&&td<=x.to?"정비 중":(x.from>td?"예정":"종료");return'<tr><td>'+esc(x.from)+' ~ '+esc(x.to)+'</td><td><b style="color:var(--warn);font-size:15px">'+esc(x.note)+'</b></td><td class="mdet">'+mdTd(x)+'</td><td>'+st+'</td><td>'+who(x)+(RRO?"":'<button data-medit="'+esc(x._id)+'">수정</button> <button data-mdel="'+esc(x._id)+'">삭제</button>')+'</td></tr>'}).join("")+'</table></div>':'<div class="note">등록된 정비 일정이 없습니다. 정비 기간을 넣으면 전체 현황에 "정비 중"으로 표시됩니다.</div>';
 }
+function mdTd(x){return x.det?esc(x.det):(RRO?"-":'<button data-medit="'+esc(x._id)+'">적기</button>')}
 function editMaint(id){
  var x=MAINT.filter(function(r){return r._id===id})[0];if(!x||RRO)return;
- editBox("정비 일정 수정 · "+MC[x.mi]+"호기",[{l:"시작일",t:"date",v:x.from},{l:"종료일",t:"date",v:x.to},{l:"내용",v:x.note}],async function(v){
+ editBox("정비 일정 수정 · "+MC[x.mi]+"호기",[{l:"시작일",t:"date",v:x.from},{l:"종료일",t:"date",v:x.to},{l:"내용",v:x.note},{l:"상세 내용",ta:1,v:x.det}],async function(v){
   if(!v[0]||!v[1])return"시작일과 종료일을 입력하세요.";if(v[1]<v[0])return"종료일이 시작일보다 빠릅니다.";
-  var n=Object.assign({},x);delete n._id;n.from=v[0];n.to=v[1];n.note=(v[2]||"정비").slice(0,60);
+  var n=Object.assign({},x);delete n._id;n.from=v[0];n.to=v[1];n.note=(v[2]||"정비").slice(0,60);n.det=(v[3]||"").slice(0,2000);
   try{await RDB.doc("maint/"+id).set(n)}catch(e){return"저장하지 못했습니다."}
  });
 }
@@ -2359,7 +2432,7 @@ function topEq(rows){
 function editBox(title,fields,save){
  var old=$("emod");if(old)old.remove();
  var d=document.createElement("div");d.className="emod";d.id="emod";
- d.innerHTML='<div class="box" role="dialog" aria-label="'+esc(title)+'"><h3>'+esc(title)+'</h3>'+fields.map(function(f,i){return f.opts?'<label>'+esc(f.l)+'<select id="ef'+i+'">'+f.opts.map(function(o){return'<option value="'+esc(o)+'"'+(o===(f.v||"")?" selected":"")+'>'+esc(o||"선택 안 함")+'</option>'}).join("")+'</select></label>':'<label>'+esc(f.l)+'<input id="ef'+i+'" type="'+(f.t||"text")+'" value="'+esc(f.v==null?"":String(f.v))+'"'+(f.list?' list="'+f.list+'"':'')+'></label>'}).join("")+'<div id="emsg" class="note" style="min-height:1.3em"></div><div class="eb"><button id="ecan">취소</button><button class="pri" id="esav">저장</button></div></div>';
+ d.innerHTML='<div class="box" role="dialog" aria-label="'+esc(title)+'"><h3>'+esc(title)+'</h3>'+fields.map(function(f,i){return f.opts?'<label>'+esc(f.l)+'<select id="ef'+i+'">'+f.opts.map(function(o){return'<option value="'+esc(o)+'"'+(o===(f.v||"")?" selected":"")+'>'+esc(o||"선택 안 함")+'</option>'}).join("")+'</select></label>':f.ta?'<label>'+esc(f.l)+'<textarea class="mdta" style="min-height:150px" maxlength="2000" id="ef'+i+'">'+esc(f.v||"")+'</textarea></label>':'<label>'+esc(f.l)+'<input id="ef'+i+'" type="'+(f.t||"text")+'" value="'+esc(f.v==null?"":String(f.v))+'"'+(f.list?' list="'+f.list+'"':'')+'></label>'}).join("")+'<div id="emsg" class="note" style="min-height:1.3em"></div><div class="eb"><button id="ecan">취소</button><button class="pri" id="esav">저장</button></div></div>';
  document.body.appendChild(d);
  function close(){d.remove()}
  d.addEventListener("click",function(e){if(e.target===d)close()});
@@ -2538,7 +2611,7 @@ async function runInit(){
   RDB.collection("run_cur").onSnapshot(function(sn){clearTimeout(tm);RLOAD=false;RUNMAP={};sn.docs.forEach(function(x){var d=x.data();if(d&&d.start&&d.plan&&d.rate)RUNMAP[x.id]=Object.assign({},d,{_mi:MC.indexOf(x.id)})});RMODE="";runPaint();trFill();SMODE="";stopPaint();asofPaint()},function(){RLOAD=false;RMODE="";runPaint()});
   try{DL=await claude.use("downloads");if(DL)["xls","xlsAll","runsX","appX","lpx","stx","gfx"].forEach(function(id){var e=$(id);if(e)e.style.display="inline-flex"})}catch(e){}
   RDB.collection("run_open").onSnapshot(function(sn){OPENMAP={};sn.docs.forEach(function(x){var d=x.data();if(d&&d.st)OPENMAP[x.id]=d});SMODE="";runPaint();stopPaint()},function(){});
-  RDB.collection("crew").onSnapshot(function(sn){CREW={};LEAD={};MATC=[];PREP={};ISS=[];DPA={};WPL={};DPREADY=1;sn.docs.forEach(function(x){var d=x.data();if(x.id.indexOf("iss_")===0){if(d&&d.kind==="iss")ISS.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("dpa_")===0){if(d&&d.kind==="dpa")DPA[x.id.slice(4)]=d;return}if(x.id.indexOf("wp_")===0){if(d&&d.kind==="wp")WPL[x.id.slice(3)]=d;return}if(x.id.indexOf("mat_")===0){if(d)MATC.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("prep_")===0){if(d&&d.item)PREP[x.id.slice(5)]=d;return}if(!d||!d.date)return;if(x.id.indexOf("lead_")===0)LEAD[d.date]=d.lead||{};else if(d.mi!=null)CREW[x.id]=d});try{prepSweep()}catch(e){}crewLive();mcLive();issPaint();dpPaint();wkPaint();wpLine();wvPaint()},function(){});
+  RDB.collection("crew").onSnapshot(function(sn){CREW={};LEAD={};MATC=[];PREP={};ISS=[];DPA={};WPL={};WML=[];DPREADY=1;sn.docs.forEach(function(x){var d=x.data();if(x.id.indexOf("iss_")===0){if(d&&d.kind==="iss")ISS.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("dpa_")===0){if(d&&d.kind==="dpa")DPA[x.id.slice(4)]=d;return}if(x.id.indexOf("wm_")===0){if(d&&d.kind==="wm"&&d.from)WML.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("wp_")===0){if(d&&d.kind==="wp")WPL[x.id.slice(3)]=d;return}if(x.id.indexOf("mat_")===0){if(d)MATC.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("prep_")===0){if(d&&d.item)PREP[x.id.slice(5)]=d;return}if(!d||!d.date)return;if(x.id.indexOf("lead_")===0)LEAD[d.date]=d.lead||{};else if(d.mi!=null)CREW[x.id]=d});try{prepSweep()}catch(e){}crewLive();mcLive();issPaint();dpPaint();wkPaint();wpLine();wvPaint();wmPaint()},function(){});
   RDB.collection("work_reports").onSnapshot(function(sn){WRP={};sn.docs.forEach(function(x){var d=x.data();if(d)WRP[x.id]=d});wrLoad(false)},function(){});
   RDB.collection("daily_reports").onSnapshot(function(sn){DRP={};sn.docs.forEach(function(x){var d=x.data();if(d)DRP[x.id]=d})},function(){});
   RDB.collection("gift_events").onSnapshot(function(sn){GEV=sn.docs.map(function(x){return Object.assign({},x.data()||{},{_id:x.id})}).filter(function(x){return x.date&&x.mi!=null});stopsLive()},function(){});
