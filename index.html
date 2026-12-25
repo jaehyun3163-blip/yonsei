@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="portal-build" content="20261225085617">
 <meta name="portal-build" content="20261225084338">
 <meta name="portal-build" content="20261225084258">
 <meta name="portal-build" content="20261224112642">
@@ -2014,7 +2015,7 @@ window.addEventListener("hashchange",function(){if($("wvbox")){$("wvbox").remove
 /* ==== 2026-12-25 주간정비: 정비한 날·호기마다 정비 내용과 특이사항, 사진을 남김
    저장: crew 컬렉션의 wm_ 문서 (규칙 변경 없음), 사진: mat_imgs ==== */
 var WML=[],WMF=null,WMM=-2,WMQ="",WMO=false,WMMSG="";
-(function(){var s=document.createElement("style");s.textContent=".mdet{white-space:pre-line;overflow-wrap:anywhere;min-width:220px;max-width:520px}.mdta{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 9px;box-sizing:border-box;width:100%;min-height:84px;resize:vertical}.mdlb{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);margin:0 0 8px;max-width:760px}.wmw{margin:16px 0 0;font-size:14px;font-weight:700}.wmc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}.wmc .h{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:baseline}.wmc .h b{font-size:15px}.wmc .tx{white-space:pre-line;overflow-wrap:anywhere;margin-top:6px}.wmc .sp{white-space:pre-line;overflow-wrap:anywhere;margin-top:8px;border-left:4px solid var(--warn);padding:2px 0 2px 10px}.wmc .sp b{color:var(--warn)}.wmc .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}.issf textarea,.issf input,.issf select{color:var(--ink);background:var(--card)}";document.head.appendChild(s)})();
+(function(){var s=document.createElement("style");s.textContent=".mdet{white-space:pre-line;overflow-wrap:anywhere;min-width:220px;max-width:520px}.mdta{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 9px;box-sizing:border-box;width:100%;min-height:84px;resize:vertical}.mdlb{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);margin:0 0 8px;max-width:760px}.wmc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}.wmc .h{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:baseline}.wmc .h b{font-size:15px}.wmc .tx{white-space:pre-line;overflow-wrap:anywhere;margin-top:6px}.wmc .sp{white-space:pre-line;overflow-wrap:anywhere;margin-top:8px;border-left:4px solid var(--warn);padding:2px 0 2px 10px}.wmc .sp b{color:var(--warn)}.wmc .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}.issf textarea,.issf input,.issf select{color:var(--ink);background:var(--card)}";document.head.appendChild(s)})();
 function wmNm(i){return i>=0?MC[i]+"호기":"공통"}
 function wmDay(k){var d=new Date(k+"T00:00:00");return(d.getMonth()+1)+"/"+d.getDate()+"("+"일월화수목금토"[d.getDay()]+")"}
 function wmFind(id){return WML.filter(function(x){return x._id===id})[0]}
@@ -2024,10 +2025,9 @@ function wmPage(){return'<div class="card"><h2>주간정비</h2><div class="note
 function wmWire(){WMF=null;WMMSG="";$("wmm").value=String(WMM);$("wmq").value=WMQ;$("wmo").checked=WMO;
  $("wmm").onchange=function(){WMM=+this.value;wmPaint()};$("wmq").oninput=function(){WMQ=this.value.trim();wmPaint()};$("wmo").onchange=function(){WMO=this.checked;wmPaint()};wmPaint()}
 function wmPaint(){var L=$("wmlist");if(!L)return;var q=WMQ.toLowerCase();
- var a=WML.filter(function(x){return(WMM===-2||x.wmi===WMM)&&(!WMO||x.spc)&&(!q||[x.note,x.spc,x.who].join(" ").toLowerCase().indexOf(q)>=0)}).sort(function(p,r){return p.from!==r.from?(p.from<r.from?1:-1):(p.wmi-r.wmi)||((p.at||0)-(r.at||0))}),wk="",h="";
- a.forEach(function(x){var m=wvMon(x.from),id=esc(x._id),im=x.imgs||[];
-  if(m!==wk){wk=m;h+='<div class="wmw">'+m.slice(0,4)+'년 '+wmDay(m)+' ~ '+wmDay(wkAdd(m,6))+'</div>'}
-  h+='<div class="wmc"><div class="h"><b>'+(x.wmi>=0?'<span class="dot" style="background:'+cv(x.wmi)+'"></span>':'')+wmNm(x.wmi)+'</b><span>'+wmDay(x.from)+'</span>'+(x.wmi>=0?'<span class="note">누적 가동 '+mtCumTxt({mi:x.wmi,from:x.from})+'</span>':'')+(x.who?'<span class="note">담당 '+esc(x.who)+'</span>':'')
+ var a=WML.filter(function(x){return(WMM===-2||x.wmi===WMM)&&(!WMO||x.spc)&&(!q||[x.note,x.spc,x.who].join(" ").toLowerCase().indexOf(q)>=0)}).sort(function(p,r){return p.from!==r.from?(p.from<r.from?1:-1):(p.wmi-r.wmi)||((p.at||0)-(r.at||0))}),h="";
+ a.forEach(function(x){var id=esc(x._id),im=x.imgs||[];
+  h+='<div class="wmc"><div class="h"><b>'+(x.wmi>=0?'<span class="dot" style="background:'+cv(x.wmi)+'"></span>':'')+wmNm(x.wmi)+'</b><b>'+x.from.slice(0,4)+'년 '+wmDay(x.from)+'</b>'+(x.wmi>=0?'<span class="note">누적 가동 '+mtCumTxt({mi:x.wmi,from:x.from})+'</span>':'')+(x.who?'<span class="note">담당 '+esc(x.who)+'</span>':'')
    +(RRO?'':'<span style="margin-left:auto;white-space:nowrap"><button type="button" data-wm="ed|'+id+'">수정</button> <button type="button" data-wm="rm|'+id+'">삭제</button></span>')+'</div>'
    +(x.note?'<div class="tx">'+esc(x.note)+'</div>':'')+(x.spc?'<div class="sp"><b>특이사항</b>\n'+esc(x.spc)+'</div>':'')
    +(im.length?'<div class="mcth">'+im.map(function(z){return'<img data-mcai="'+esc(z.id)+'" data-wm="v|'+id+'" alt="사진" style="width:72px;height:72px">'}).join("")+'</div>':'')+'</div>'});
