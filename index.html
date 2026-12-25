@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="portal-build" content="20261225090410">
 <meta name="portal-build" content="20261225085617">
 <meta name="portal-build" content="20261225084338">
 <meta name="portal-build" content="20261225084258">
@@ -2084,11 +2085,11 @@ function route(){
  var hs=(location.hash||"#home").slice(1),main=$("main"),mtabs=[["home","전체 현황"],["daily","일일현황보고"],["maint-log","정비 이력"],["pm","예방정비"],["stops","정지 이력"],["edits","수정 이력"],["check","기록 점검"],["parts","부품 재고"],["pchg","부품 교체 내역"],["pcyc","부품 교체 주기"],["matc","부자재 변경"],["links","바로가기"],["trial","시생산"],["issues","특이 현상 추적"],["week","주간계획 넣기"],["wview","주간계획 보기"],["wmt","주간정비"]];if(window.__GH)mtabs.splice(5,0,["volume","용량 관리"]);var tabs=mtabs.concat(MC.map(function(n,i){return["mc-"+n.toLowerCase(),n+"호기",i]}));
  if(!tabs.some(function(t){return t[0]===hs}))hs="home";CM=hs.indexOf("mc-")===0?MC.indexOf(hs.slice(3).toUpperCase()):-1;
  var nm={};mtabs.forEach(function(t){nm[t[0]]=t[1]});
- var MG=[["현황",["home","wview","daily"]],["호기별",null],["생산·정지",["week","stops","trial","check","edits","volume"]],["정비",["maint-log","wmt","pm","issues"]],["부품·부자재",["parts","pchg","pcyc","matc"]],["기타",["links"]]];
+ var MG=[["현황",["home","wview","week","daily"]],["호기별",null],["생산·정지",["stops","trial","check","edits","volume"]],["정비",["maint-log","wmt","pm","issues"]],["부품·부자재",["parts","pchg","pcyc","matc"]],["기타",["links"]]];
  $("tabs").innerHTML='<div class="mh">연세유업 업무 포털</div>'+MG.map(function(g){
   if(!g[1])return'<div class="cat">'+g[0]+'</div><div class="mcs">'+MC.map(function(n,i){var id="mc-"+n.toLowerCase();return'<a href="#'+id+'" class="'+(id===hs?"on":"")+'"><span class="dot" style="background:'+cv(i)+'"></span>'+n+'호기</a>'}).join("")+'</div>';
   var it=g[1].filter(function(k){return nm[k]});if(!it.length)return"";
-  return'<div class="cat">'+g[0]+'</div>'+it.map(function(k){return'<a href="#'+k+'" class="'+(k===hs?"on":"")+'">'+nm[k]+(k==="check"?'<span class="gjn" id="gjn" hidden></span>':'')+'</a>'}).join("")}).join("");gjBadge();
+  return'<div class="cat">'+g[0]+'</div>'+it.map(function(k){return'<a href="#'+k+'" class="'+(k===hs?"on":"")+'"'+(k==="week"?' style="padding-left:24px"':'')+'>'+(k==="week"?"- ":"")+nm[k]+(k==="check"?'<span class="gjn" id="gjn" hidden></span>':'')+'</a>'}).join("")}).join("");gjBadge();
  var ct=tabs.filter(function(t){return t[0]===hs})[0];$("mcur").innerHTML=(ct[2]!=null?'<span class="dot" style="background:'+cv(ct[2])+'"></span>':"")+ct[1];menu(false);
  $("pbar").classList.toggle("hide",hs==="links"||hs==="parts"||hs==="pchg"||hs==="pcyc"||hs==="maint-log"||hs==="pm"||hs==="daily"||hs==="edits"||hs==="check"||hs==="volume"||hs==="matc"||hs==="trial"||hs==="issues"||hs==="week"||hs==="wview"||hs==="wmt");
  if(hs==="home"){main.innerHTML=home();paintRL()}
