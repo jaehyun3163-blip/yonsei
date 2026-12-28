@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="portal-build" content="20261229073554">
 <meta name="portal-build" content="20261229072425">
 <meta name="portal-build" content="20261229072238">
 <meta name="portal-build" content="20261228160742">
@@ -2162,7 +2163,7 @@ function route(){
  var hs=(location.hash||"#home").slice(1),mvx=/^(wr|crew|mnt|stat)(?:-([a-f]))?$/.exec(hs),mvc=mvx?(mvx[2]||mvLast()):"";MV=mvx?mvx[1]:"";if(mvx)hs="mc-"+mvc;var main=$("main"),mtabs=[["home","전체 현황"],["daily","일일현황보고"],["maint-log","정비 이력"],["pm","예방정비"],["stops","정지 이력"],["edits","수정 이력"],["check","기록 점검"],["parts","부품 재고"],["pchg","부품 교체 내역"],["pcyc","부품 교체 주기"],["matc","부자재 변경"],["links","바로가기"],["trial","시생산"],["issues","특이 현상 추적"],["week","주간계획 넣기"],["wview","주간계획 보기"],["wmt","주간정비"]].concat(Object.keys(MVN).map(function(k){return[k,MVN[k]]}));if(window.__GH)mtabs.splice(5,0,["volume","용량 관리"]);var tabs=mtabs.concat(MC.map(function(n,i){return["mc-"+n.toLowerCase(),n+"호기",i]}));
  if(!tabs.some(function(t){return t[0]===hs}))hs="home";CM=hs.indexOf("mc-")===0?MC.indexOf(hs.slice(3).toUpperCase()):-1;if(CM>=0){try{localStorage.setItem("mvLast",hs.slice(3))}catch(e){}main.setAttribute("data-mv",MV||"run")}else main.removeAttribute("data-mv");
  var nm={};mtabs.forEach(function(t){nm[t[0]]=t[1]});
- var MG=[["현황",["home","wview","week","daily","wr","crew"]],["호기별",null],["생산·정지",["stops","stat","trial","check","edits","volume"]],["정비",["maint-log","mnt","wmt","pm","issues"]],["부품·부자재",["parts","pchg","pcyc","matc"]],["기타",["links"]]];
+ var MG=[["현황",["home","wview","week","daily","wr","crew"]],["호기별",null],["생산·정지",["stops","stat","trial","check","volume"]],["정비",["maint-log","mnt","wmt","pm","issues"]],["부품·부자재",["parts","pchg","pcyc","matc"]],["기타",["links","edits"]]];
  $("tabs").innerHTML='<div class="mh">연세유업 업무 포털</div>'+MG.map(function(g){
   if(!g[1])return'<div class="cat">'+g[0]+'</div><div class="mcs">'+MC.map(function(n,i){var id="mc-"+n.toLowerCase();return'<a href="#'+id+'" class="'+(id===hs&&!MV?"on":"")+'"><span class="dot" style="background:'+cv(i)+'"></span>'+n+'호기</a>'}).join("")+'</div>';
   var it=g[1].filter(function(k){return nm[k]});if(!it.length)return"";
