@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="portal-build" content="20261229112500">
 <meta name="portal-build" content="20261229105913">
 <meta name="portal-build" content="20261229105843">
 <meta name="portal-build" content="20261229105823">
@@ -2681,27 +2682,28 @@ function needOld(ymd){if(!ymd||!window.__fbAll||!window.__fbFrom||window.__fbAll
 function who(x){return""}
 function rNet(r,t){var st=0;(r.stops||[]).forEach(function(s){var a=Math.max(s[0],r.start||0),b=s[1]==null?t:s[1];b=Math.min(b,t);if(a<t&&b>a)st+=b-a});return{net:Math.max(0,t-r.start-st),stop:st}}
 /* ==== 생산 도중 속도 변경: r.chg=[{at,from,to,why}] (시각순), r.rate 는 항상 지금(마지막) 속도 ==== */
-function rcOf(r){return r&&Array.isArray(r.chg)?r.chg:[]}
+function rcOf(r){return r&&Array.isArray(r.chg)?r.chg.filter(function(x){return x.from!==x.to}):[]}
 /* 시작부터 t 까지 설정 속도대로면 나올 수량 (정지 제외) */
 function rPace(r,t){var g=rcOf(r);if(!g.length)return r.rate*rNet(r,t).net/3600000;var s=0,p=0,v=g[0].from;g.forEach(function(x){if(x.at>=t)return;var n=rNet(r,x.at).net;s+=v*Math.max(0,n-p);p=Math.max(p,n);v=x.to});return(s+v*Math.max(0,rNet(r,t).net-p))/3600000}
 /* 시각순으로 세우고 앞뒤 속도를 이어 줌. 남은 변경이 없으면 처음 속도로 */
-function rcSet(r,base,list){list=list.slice().sort(function(a,b){return a.at-b.at});var v=base;list=list.map(function(x){var o={at:x.at,from:v,to:x.to,why:x.why||""};v=x.to;return o});r.rate=v;if(list.length)r.chg=list;else delete r.chg;return r}
+function rcSet(r,base,list){list=list.slice().sort(function(a,b){return a.at-b.at});var v=base;list=list.map(function(x){var o={at:x.at,from:v,to:x.to,why:x.why||""};v=x.to;return o}).filter(function(x){return x.from!==x.to});r.rate=v;if(list.length)r.chg=list;else delete r.chg;return r}
 function rcWhen(r,at){return dkey(at)===dkey(r.start)?hm(at):clock(at)}
 function rcTxt(r){var g=rcOf(r);return g.length?"속도 "+fmt(g[0].from)+g.map(function(x){return" → "+fmt(x.to)+" ("+rcWhen(r,x.at)+"부터"+(x.why?", "+x.why:"")+")"}).join(""):""}
 function rcRates(r){var g=rcOf(r);return g.length?[g[0].from].concat(g.map(function(x){return x.to})).map(fmt).join("→"):r.rate?fmt(r.rate):""}
 function rcNote(r){return[(r.note||"").trim(),rcTxt(r)].filter(Boolean).join(" / ")}
-function rcList(r){var g=rcOf(r);return g.length?'<div style="margin-top:6px">'+g.map(function(x,i){return'<div style="margin-top:4px">⚡ <b>'+fmt(x.from)+' → '+fmt(x.to)+'</b> · '+rcWhen(r,x.at)+'부터'+(x.why?' · '+esc(x.why):'')+(RRO?'':' <button type="button" data-rcx="'+x.at+'" aria-label="'+rcWhen(r,x.at)+' 속도 변경 지우기">지우기</button>')+'</div>'}).join("")+'</div>':""}
-function rcOpen(){if(!RUN||RRO||!RDB)return;var st0=RUN.start,mc=MC[CM];
- editBox("속도 변경 · "+mc+"호기 (지금 시간당 "+fmt(RUN.rate)+")",[{l:"바꾼 시각",t:"datetime-local",v:localIn(Date.now())},{l:"새 시간당 속도",t:"number",v:""},{l:"이유 (선택)",v:""}],async function(v){
+function rcList(r){var g=rcOf(r);return g.length?'<div style="margin-top:6px">'+g.map(function(x,i){return'<div style="margin-top:4px">⚡ <b>'+fmt(x.from)+' → '+fmt(x.to)+'</b> · '+rcWhen(r,x.at)+'부터'+(x.why?' · '+esc(x.why):'')+(RRO?'':' <button type="button" data-rce="'+x.at+'" aria-label="'+rcWhen(r,x.at)+' 속도 변경 수정">수정</button> <button type="button" data-rcx="'+x.at+'" aria-label="'+rcWhen(r,x.at)+' 속도 변경 지우기">지우기</button>')+'</div>'}).join("")+'</div>':""}
+function rcOpen(ed){if(!RUN||RRO||!RDB)return;var st0=RUN.start,mc=MC[CM],old=ed>0?rcOf(RUN).filter(function(x){return x.at===ed})[0]:null;if(ed>0&&!old)return;
+ editBox(old?"속도 변경 수정 · "+mc+"호기":"속도 변경 · "+mc+"호기 (지금 시간당 "+fmt(RUN.rate)+")",[{l:"날짜",t:"date",v:dkey(old?old.at:Date.now())},{l:"속도를 바꾼 시각 (지금 시각이 아니라 실제로 바꾼 때)",t:"time",v:old?hm(old.at):""},{l:"새 시간당 속도",t:"number",v:old?old.to:""},{l:"이유 (선택)",v:old?old.why:""}],async function(v){
   var c=RUNMAP[mc];if(!c||c.start!==st0)return"생산 기록이 바뀌었습니다. 창을 닫고 다시 확인하세요.";
-  var at=new Date(v[0]).getTime(),q=Math.round(+v[1]);if(!isFinite(at))return"바꾼 시각을 입력하세요.";if(!(q>0))return"새 속도를 입력하세요.";
+  if(!v[0]||!v[1])return"날짜와 속도를 바꾼 시각을 입력하세요.";var at=old&&v[0]===dkey(old.at)&&v[1]===hm(old.at)?old.at:new Date(v[0]+"T"+v[1]).getTime(),q=Math.round(+v[2]);if(!isFinite(at))return"속도를 바꾼 시각을 확인하세요.";if(!(q>0))return"새 속도를 입력하세요.";
   if(q<1000||q>60000)return"속도를 확인하세요. 시간당 개수로 적습니다 (예: 24000).";
-  if(at<=c.start)return"바꾼 시각이 생산 시작("+clock(c.start)+")보다 늦어야 합니다. 처음부터 그 속도였다면 [수정]에서 고치세요.";if(at>Date.now()+60000)return"아직 오지 않은 시각입니다.";
-  var g=rcOf(c),base=g.length?g[0].from:c.rate;if(g.some(function(x){return Math.abs(x.at-at)<60000}))return"같은 시각에 적은 속도 변경이 이미 있습니다.";
+  if(at<=c.start)return"바꾼 시각이 생산 시작("+clock(c.start)+")보다 늦어야 합니다. 처음부터 그 속도였다면 [수정]에서 고치세요.";if(at>Date.now()+60000)return"아직 오지 않은 시각입니다. 어제 바꾼 것이면 날짜를 확인하세요.";
+  var g=rcOf(c),base=g.length?g[0].from:c.rate;if(old){if(!g.some(function(x){return x.at===old.at}))return"이 속도 변경은 다른 곳에서 이미 바뀌었습니다. 창을 닫고 다시 확인하세요.";g=g.filter(function(x){return x.at!==old.at})}if(g.some(function(x){return Math.abs(x.at-at)<60000}))return"같은 시각에 적은 속도 변경이 이미 있습니다.";
   var was=base;g.forEach(function(x){if(x.at<at)was=x.to});if(was===q)return"그때 속도가 이미 "+fmt(q)+"입니다.";if((q<was*.6||q>was*1.5)&&!confirm("새 속도가 "+fmt(q)+"개 맞나요?\n\n바꾸기 전 속도 "+fmt(was)+"개와 차이가 큽니다. 0이 빠지거나 더 들어가지 않았는지 확인하세요."))return"새 속도를 다시 확인하세요.";
-  var o=rcSet(JSON.parse(JSON.stringify(c)),base,g.concat([{at:at,to:q,why:v[2].slice(0,60)}]));
+  var o=rcSet(JSON.parse(JSON.stringify(c)),base,g.concat([{at:at,to:q,why:v[3].slice(0,60)}]));
   try{if(await runStaleChk(mc,st0))return;await RDB.doc("run_cur/"+mc).set(runClean(o))}catch(e){return"저장하지 못했습니다."}
-  if($("rmsg"))$("rmsg").textContent="속도 변경을 저장했습니다. "+fmt(was)+" → "+fmt(q)+" ("+rcWhen(o,at)+"부터)"})}
+  if($("rmsg"))$("rmsg").textContent=(old?"속도 변경을 고쳤습니다. ":"속도 변경을 저장했습니다. ")+fmt(was)+" → "+fmt(q)+" ("+rcWhen(o,at)+"부터)"});if($("ef1"))$("ef1").focus()}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-rce]");if(b)rcOpen(+b.getAttribute("data-rce"))});
 document.addEventListener("click",async function(ev){var b=ev.target.closest&&ev.target.closest("[data-rcx]");if(!b||!RUN||RRO||!RDB)return;var at=+b.getAttribute("data-rcx"),g=rcOf(RUN),x=g.filter(function(z){return z.at===at})[0];if(!x||!confirm("이 속도 변경을 지울까요?\n\n"+fmt(x.from)+" → "+fmt(x.to)+" · "+rcWhen(RUN,at)+"부터"))return;
  await rSave(rcSet(JSON.parse(JSON.stringify(RUN)),g[0].from,g.filter(function(z){return z.at!==at})))});
 function rCalc(r,now){
@@ -2812,7 +2814,7 @@ function editRun(){
  if(!RUN||RRO)return;
  editBox("진행 중인 생산 수정",[{l:"제품",v:RUN.item||"",list:"rpl"},{l:"생산 시작",t:"datetime-local",v:localIn(RUN.start)},{l:"계획량",t:"number",v:RUN.plan},{l:rcOf(RUN).length?"시간당 속도 (마지막으로 바꾼 속도)":SPDM.indexOf(CM)<0?"시간당 속도 (처음부터 잘못 넣었을 때만. 도중에 바꿨으면 [속도 변경])":"시간당 속도",t:"number",v:RUN.rate},{l:"특이사항",v:RUN.note||""},{l:"구분",opts:["본생산","시생산"],v:RUN.trial?"시생산":"본생산"}].concat(NITRO.indexOf(CM)>=0?[{l:"질소충진 레시피",opts:RCP,v:RUN.recipe||""}]:[]).concat(GFT.indexOf(CM)>=0?[{l:"선물포장 타입",opts:[""].concat(GTYM[CM]),v:RUN.gtype||""}]:[]),async function(v){
   var st=new Date(v[1]).getTime(),q=+v[2],r=+v[3];if(!isFinite(st)||!(q>0)||!(r>0))return"시작 시각, 계획량, 속도를 확인하세요.";
-  var c=JSON.parse(JSON.stringify(RUN));c.item=v[0].slice(0,80);c.start=st;c.plan=Math.round(q);if(rcOf(c).length){var g0=c.chg[0].from,g1=c.chg.slice();g1[g1.length-1]=Object.assign({},g1[g1.length-1],{to:Math.round(r)});rcSet(c,g0,g1.filter(function(x){return x.at>st}));if(!rcOf(c).length)c.rate=Math.round(r)}else c.rate=Math.round(r);c.note=(v[4]||"").slice(0,200);c.trial=v[5]==="시생산";if(NITRO.indexOf(CM)>=0)c.recipe=v[6];if(GFT.indexOf(CM)>=0)c.gtype=v[v.length-1];
+  var c=JSON.parse(JSON.stringify(RUN));c.item=v[0].slice(0,80);c.start=st;c.plan=Math.round(q);if(rcOf(c).length){var g0=rcOf(c)[0].from,g1=rcOf(c);g1[g1.length-1]=Object.assign({},g1[g1.length-1],{to:Math.round(r)});rcSet(c,g0,g1.filter(function(x){return x.at>st}));if(!rcOf(c).length)c.rate=Math.round(r)}else c.rate=Math.round(r);c.note=(v[4]||"").slice(0,200);c.trial=v[5]==="시생산";if(NITRO.indexOf(CM)>=0)c.recipe=v[6];if(GFT.indexOf(CM)>=0)c.gtype=v[v.length-1];
   try{if(await runStaleChk(MC[CM],RUN.start))return;await RDB.doc("run_cur/"+MC[CM]).set(runClean(c))}catch(e){return"저장하지 못했습니다."}
  });
 }
@@ -2941,7 +2943,7 @@ function runPaint(){
    $("rst").onclick=function(){if(RRO)return;(OPEN||(RUN&&(RUN.stops||[]).some(function(x){return x[1]==null})))?liveEnd():liveStart()};
    $("rap").onclick=function(){if(RRO)return;var v=+$("ra").value;if($("ra").value===""||!(v>=0))return;var r=JSON.parse(JSON.stringify(RUN));var ad={q:Math.round(v),at:Date.now()};r.adj=ad;r.adjs=(r.adjs||[]).concat([ad]).slice(-24);rSave(r)};
    $("rfin").onclick=async function(){if(!RDB||RRO)return;if(await runStaleChk(MC[CM],RUN&&RUN.start))return;var t=Date.now(),ev=$("rfe").value?new Date($("rfe").value).getTime():0;if(ev){if(ev<=RUN.start){$("rmsg").textContent="종료 시각이 시작 시각보다 늦어야 합니다.";return}t=ev}var cc=rCalc(RUN,t),fv=parseFloat($("ra").value),fin=fv>=0?fv:cc.p;try{await RDB.doc("runs_log/"+MC[CM]+"_"+t).set(Object.assign(rcOf(RUN).filter(function(x){return x.at<t}).length?{chg:rcOf(RUN).filter(function(x){return x.at<t})}:{},{mi:CM,item:RUN.item||"",note:($("rnote")?$("rnote").value.trim():RUN.note||"").slice(0,200),recipe:RUN.recipe||"",gtype:RUN.gtype||"",start:RUN.start,end:t,plan:RUN.plan,rate:RUN.rate,produced:Math.round(fin),actual:fv>=0,stopMin:runStopMin(CM,RUN,t,cc.stop),trial:!!RUN.trial}));await RDB.doc("run_cur/"+MC[CM]).delete()}catch(e){$("rmsg").textContent="저장하지 못했습니다."}};
-   $("redit").onclick=editRun;if($("rcgo"))$("rcgo").onclick=rcOpen;$("rnote").value=RUN.note||"";$("rnsv").onclick=function(){if(RRO)return;var r=JSON.parse(JSON.stringify(RUN));r.note=$("rnote").value.trim().slice(0,200);rSave(r).then(function(){$("rmsg").textContent="특이사항을 저장했습니다."})};
+   $("redit").onclick=editRun;if($("rcgo"))$("rcgo").onclick=function(){rcOpen(0)};$("rnote").value=RUN.note||"";$("rnsv").onclick=function(){if(RRO)return;var r=JSON.parse(JSON.stringify(RUN));r.note=$("rnote").value.trim().slice(0,200);rSave(r).then(function(){$("rmsg").textContent="특이사항을 저장했습니다."})};
    $("rcan").onclick=async function(){if(!RDB||RRO)return;if(!this.dataset.sure){this.dataset.sure=1;this.textContent="한 번 더 누르면 취소";return}try{if(await runStaleChk(MC[CM],RUN&&RUN.start))return;await RDB.doc("run_cur/"+MC[CM]).delete()}catch(e){}};
   }}
  if(mode==="run"){
