@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="portal-build" content="20261229114600">
 <meta name="portal-build" content="20261229112500">
 <meta name="portal-build" content="20261229105913">
 <meta name="portal-build" content="20261229105843">
@@ -2330,10 +2331,13 @@ ${hmi(115,72)}<circle class="l_o l_gl" cx="121" cy="102" r="5"/><path class="l_t
 ${box(148,96,56,104,12)}<path class="l_pipe" d="M160 90V74h-8M184 90V66h-30"/><circle class="l_o l_fr" cx="184" cy="72" r="4.5"/>
 <path class="l_o2 l_fr" d="M154 104h20v52h-20Z"/><path class="l_t" d="M170 126v8"/>${win(179,104,20,34)}<path class="l_o2 l_dk" d="M181 120h16v5h-16Z"/><circle class="l_t" cx="189" cy="112" r="4"/>${T([0,1,2],i=>`<circle class="l_o2" cx="${182+i*7}" cy="146" r="2.6" fill="${['#35b36b','#f3b32b','#e5483b'][i]}"/>`)}<rect class="l_ac" x="154" y="162" width="45" height="4"/>${vent(156,174,42,5)}${feet(148,56)}${lamp(192,66)}`;
 CP.a3=[95,14];
+S.p2=[4,28,52,76,100,124,148,171,206,226].reduce((s,x)=>s.replace(pack(x,172),'').replace(`<path d="M${x+2} 158h5M${x+2} 161h5" stroke="#17324d" stroke-width="1.5"/>`,''),S.print)+T([4,60,116],x=>tray(x,172))+T([176],x=>tray(x,172)+`<path d="M${x+20} 165.5h16M${x+20} 169h16" stroke="#17324d" stroke-width="1.8"/>`);
+CP.p2=CP.print;CP.robe=CP.robot;
 return{S:S,CP:CP,LC:LC}})();
 /* 호기별 라인: k=그림, n=화면 이름, eq=저장할 때 쓰는 설비 이름 (지난 기록과 같은 이름) */
 var LNC={5:{lc:"LC",side:["prep"],st:[["fill","E3_SH","E3/HS"],["print","날짜인쇄기","날짜인쇄기"],["ocr","OCR(Vision)","OCR"],["helix","Helix","Helix"],["sa","SA","SA"],["cbp","CBP","CBP"],["ts","TS","TS"],["robot","제품적재로봇","제품적재로봇"]]},
 3:{lc:"LC",art:{fill:"a3"},side:["prep"],st:[["fill","A3/Speed","A3/Speed"],["print","날짜인쇄기","날짜인쇄기"],["helix","Helix","Helix"],["sa","SA","SA"],["cbp","CBP","CBP-30"],["ts","TS","TS"],["robot","제품적재로봇","제품적재로봇"]]},
+2:{lc:"LC",art:{fill:"a3",print2:"p2",robot:"robe"},side:["prep"],st:[["fill","A3/Flex","A3/Flex"],["print","날짜인쇄기(팩)","날짜인쇄기"],["helix","Helix","Helix"],["cap","CAP30","CAP-30"],["cbp","CBP32","CBP-32"],["print2","날짜인쇄기(박스)","날짜인쇄기(박스)"],["robot","제품적재로봇","제품적재로봇"]]},
 /* E호기(SIG): 같은 설비로 Straw 또는 CAP 을 바꿔 생산 → vr 마다 공정 순서가 다름. art=그림 이름이 다를 때 */
  4:{art:{fill:"sig",robot:"robe"},side:["prep","bundle"],
   all:[["fill","CFA1724_37","CFA1724-37"],["print","날짜인쇄기","날짜인쇄기"],["buf","Buffer Table","Buffer Table"],["spi","상승 스파이럴 Conveyor","상승 스파이럴 컨베이어"],["acs","ACS","StrawApplicator"],["acr","ACR","CAPPER"],["ocr","OCR(Vision)","OCR"],["tp","Traypacker","traypacker"],["robot","제품적재로봇","제품적재로봇"]],
@@ -2341,6 +2345,8 @@ var LNC={5:{lc:"LC",side:["prep"],st:[["fill","E3_SH","E3/HS"],["print","날짜�
   re:[["prep",/전처리/],["bundle",/번들/],["fill",/CFA|FILLER|필링|필러/],["print",/날[짜자]인쇄|잉크젯|인쇄기/],["buf",/BUFFER|버[퍼파]/],["spi",/스파이[럴랄]|SPIRAL|상승/],["acs",/ACS|STRAW|스트로|빨대/],["acr",/ACR|CAPPER|캡/],["ocr",/OCR|VISION|비전/],["tp",/TRAY|트레이/],["robot",/로봇|로보트/]]}};
 var LNX={lc:["lc","LC (Line Controller)","LC"],prep:["prep","전처리","전처리"],bundle:["bundle","번들 포장기","번들 포장기"]},LNK=null,LNR=30,LNB="n",LNM="",LNBUSY=false,LNSH=8,LNF="",LNT="",LNSET=false;
 var LNRE=[["prep",/전처리/],["print",/날[짜자]인쇄|잉크젯|인쇄기/],["ocr",/OCR|VISION|비전/],["helix",/HELIX|헬릭스/],["robot",/로봇|로보트/],["fill",/E3|A3|FILLER|필링|필러/],["cbp",/CBP/],["sa",/SA|STRAW/],["ts",/TS/],["lc",/^LC/]];
+/* C호기는 날짜인쇄기가 두 대: 이름에 "박스"가 있을 때만 CBP32 뒤의 것 */
+LNC[2].re=[["print2",/박스.*(인쇄|잉크젯)|(날[짜자]인쇄|잉크젯|인쇄기).*박스/],["cap",/CAP|캡/]].concat(LNRE);
 /* D호기 아웃피드 컨베이어 정지는 A3/Speed 문제 */
 LNC[3].re=LNRE.concat([["fill",/아웃피드|OUTFEED/]]);
 /* 설비 이름 → 공정. 두 설비를 같이 적었으면 앞에 적은 쪽 */
