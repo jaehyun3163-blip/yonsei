@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="portal-build" content="20261229145038">
 <meta name="portal-build" content="20261229131133">
 <meta name="portal-build" content="20261229131103">
 <meta name="portal-build" content="20261229130519">
@@ -1246,7 +1247,7 @@ function gcLiveHtml(){var h="";GFT.forEach(function(i){var o=gcOn(i);if(!o)retur
 function gcListHtml(){var A=gcLast(GCN),L=A.filter(gcNeed),b=function(n,t){return'<button type="button" data-gc="days|'+n+'" aria-pressed="'+(GCN===n)+'">'+t+'</button>'};
  return'<div class="gct"><h2 style="margin:0">원인 안 적은 정지 '+L.length+'건</h2><div class="guc" style="margin:0">'+b(1,"오늘")+b(7,"최근 7일")+b(30,"최근 30일")+'</div></div><div class="note">선물라인 정지 '+A.length+'건 중 '+(A.length-L.length)+'건은 Unit과 원인이 적혀 있습니다.</div>'
  +(!A.length?'<div class="empty">이 기간에 선물라인 정지 기록이 없습니다.</div>':L.length?L.slice(0,GCS).map(function(x){var K=x.mi+"|"+x.sMs,t={open:false,mi:x.mi,st:x.sMs,x:x},on=GCO===K;return'<div class="gcr">'+gcHead(t)+'<div class="gcm"><span>'+esc(gcJoin([x.eq,x.loc==="-"?"":x.loc,x.prob])||"설비 미입력")+'</span>'+(RRO?'':'<button type="button" data-gc="open|'+K+'" aria-expanded="'+on+'">'+(on?"닫기":"원인 적기")+'</button>')+'</div>'+(on&&!RRO?gcForm(t):'')+'</div>'}).join("")+(L.length>GCS?'<button type="button" data-gc="more" style="margin-top:8px">더 보기 ('+(L.length-GCS)+'건)</button>':''):'<div class="empty">모두 적었습니다.</div>')}
-function gcDevHtml(){var d=gcDev();return RRO?'':'<div class="gcl" style="margin-top:12px"><b>이 기기에서 정지 알림창 받기</b><div class="guc">'+GFT.map(function(i){return'<button type="button" data-gc="dev|'+i+'" aria-pressed="'+(d.indexOf(String(i))>=0)+'">'+MC[i]+'호기 '+(d.indexOf(String(i))>=0?"알림 켜짐":"알림 꺼짐")+'</button>'}).join("")+'</div><div class="note">선물포장기 작업자가 보는 기기에서 한 번만 켜 두세요. 켜 두면 다른 메뉴를 보고 있어도 알림창이 뜹니다.</div></div>'}
+function gcDevHtml(){var d=gcDev();return RRO?'':'<div class="gcl" style="margin-top:12px"><b>이 기기에서 정지 알림창 받기</b>'+GFT.map(function(i){var on=d.indexOf(String(i))>=0,b=function(v,t){return'<button type="button" data-gc="dev|'+i+'|'+(v?1:0)+'" aria-label="'+MC[i]+'호기 알림 '+t+'" aria-pressed="'+(on===v)+'">'+t+'</button>'};return'<div class="guc" style="align-items:center"><b>'+MC[i]+'호기 알림</b>'+b(true,"켜기")+b(false,"끄기")+'<span class="note" style="margin:0">'+(on?'<b>지금 켜져 있습니다.</b> 알림창이 뜹니다.':'지금 꺼져 있습니다. 알림창이 안 뜹니다.')+'</span></div>'}).join("")+'<div class="note">선물포장기 작업자가 보는 기기에서 한 번만 켜 두세요. 켜 두면 다른 메뉴를 보고 있어도 알림창이 뜹니다.</div></div>'}
 /* 다시 돌린 뒤에 적은 정지: 최근 6시간 안의 것만 알림창으로. 「나중에」 누른 것은 이 기기에서 다시 띄우지 않음 */
 function gcSkip(k){try{var a=JSON.parse(localStorage.getItem("gcx")||"[]");if(k){k.forEach(function(x){if(a.indexOf(x)<0)a.push(x)});localStorage.setItem("gcx",JSON.stringify(a.slice(-200)))}return a}catch(e){return[]}}
 function gcWait(){var d=gcDev(),s=gcSkip(),t=Date.now();return SLOGALL.filter(function(x){return d.indexOf(String(x.mi))>=0&&x.eMs>t-6*36e5&&!GCX[x.mi+"|"+x.sMs]&&s.indexOf(x.mi+"|"+x.sMs)<0&&gcNeed(x)}).sort(function(p,q){return p.sMs-q.sMs})}
@@ -1272,7 +1273,7 @@ async function gcSave(i,st){var K=i+"|"+st,F=GCF[K],t=gcGet(i,st),say=function(m
 document.addEventListener("input",function(e){var b=e.target,k=b&&b.getAttribute&&b.getAttribute("data-gi"),f=k&&b.closest(".gcf"),F=f&&GCF[f.getAttribute("data-k")];if(F)F[k]=b.value});
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-gc]");if(!b)return;var p=b.getAttribute("data-gc").split("|"),k=p[0],K=p[1]+"|"+p[2],F=GCF[K],v=b.getAttribute("data-v");
  if(k==="days"){GCN=+p[1];GCS=20;gcLive();return}if(k==="more"){GCS+=30;gcLive();return}
- if(k==="dev"){var d=gcDev();GCD=d.indexOf(p[1])>=0?d.replace(p[1],""):d+p[1];try{localStorage.setItem("gcdev",GCD)}catch(e){}gcLive();return}
+ if(k==="dev"){var d=gcDev();GCD=d.replace(p[1],"")+(p[2]==="1"?p[1]:"");try{localStorage.setItem("gcdev",GCD)}catch(e){}gcLive();return}
  if(k==="open"){GCO=GCO===K?null:K;gcLive();return}
  if(k==="later"){var L=gcWait().map(function(x){return x.mi+"|"+x.sMs});if(L.indexOf(K)<0)L.push(K);L.forEach(function(z){GCX[z]=1});gcSkip(L);GCP=null;gcLive();return}
  if(k==="save"){gcSave(+p[1],+p[2]);return}
