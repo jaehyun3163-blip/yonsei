@@ -2,6 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="portal-build" content="20261229105913">
+<meta name="portal-build" content="20261229105843">
+<meta name="portal-build" content="20261229105823">
 <meta name="portal-build" content="20261229080758">
 <meta name="portal-build" content="20261229080540">
 <meta name="portal-build" content="20261229073554">
@@ -1153,7 +1156,7 @@ function drFill(d){
   var L=[],runs=RUNSALL.filter(function(x){return x.mi===i&&dkey(x.start)===d}).sort(function(p,q){return p.start-q.start}),cross=false,endHM="";
   runs.forEach(function(r){var it=(r.item||"").trim();if(it||r.produced)L.push("-"+(it?it+" ":"")+(r.produced?fmt(r.produced)+" ":"")+"생산");
    if(r.end){if(dkey(r.end)===d)L.push("-"+hm(r.start)+"~"+hm(r.end)+" 생산 종료");else{L.push("-"+hm(r.end)+" 생산 종료");cross=true;endHM=hm(r.end)}}
-   if(r.note)L.push("-"+r.note)});
+   if(r.note)L.push("-"+r.note);if(rcTxt(r))L.push("-"+rcTxt(r))});
   var cu=RUNMAP[MC[i]];if(cu&&cu.start&&dkey(cu.start)===d){var ci=(cu.item||"").trim();if(ci)L.push("-"+ci+" 생산 중");L.push("-"+hm(cu.start)+" 생산 시작")}
   var rows=stopsOf(i,num(d),num(d)).map(function(r){var nx=r.sMs&&dkey(r.sMs)!==d;return{t:r.t||"",n:r.n||"",e:r.e,l:r.l,p:r.p,a:r.a,k:nx?1:0}});
   if(cross)stopsOf(i,num(drNext(d)),num(drNext(d))).forEach(function(r){if((r.t||"")<=endHM)rows.push({t:r.t||"",n:r.n||"",e:r.e,l:r.l,p:r.p,a:r.a,k:1})});
@@ -1576,7 +1579,7 @@ function gjScan(lo,mi){
    if(runFull(r)){var n=Math.round(unionMin(v,r.start,r.end)),o=+r.stopMin||0;var fa=v.some(function(x){return gjAhead(x)&&x.sMs<r.end&&x.eMs>r.start});if(Math.abs(n-o)>=3&&!gjHas(r,"sm:"+n+"/"+o))out.push({mi:i,t:r.start,h:"생산 기록의 정지시간이 정지 이력과 다름",w:"생산 기록 "+fmt(o)+"분 · 정지 이력 합계 "+fmt(n)+"분. "+(fa?"이 생산에 날짜가 틀린 정지가 들어 있습니다. 「입력한 때보다 나중 시각의 정지」부터 고치세요.":"이 생산에 중복이나 날짜가 틀린 정지가 있으면 먼저 고친 뒤 맞추세요."),r:r,n:fa?null:n,c:["runs_log",r._id,"sm:"+n+"/"+o]})}
    if(h>24&&!gjHas(r,"h24"))out.push({mi:i,t:r.start,h:"생산이 24시간을 넘음",w:"시작과 종료 일시를 확인하세요.",r:r,c:["runs_log",r._id,"h24"]});
    if(p&&p.end-r.start>=6e4&&!gjHas(r,"ov"))out.push({mi:i,t:r.start,h:"앞 생산과 시간이 겹침",w:"앞 생산은 "+clock(p.end)+"에 끝났습니다. 시작과 종료 일시를 확인하세요.",r:r,c:["runs_log",r._id,"ov"]});
-   if(r.rate>0&&h>0&&(+r.produced||0)/h>r.rate*1.05&&!gjHas(r,"cap"))out.push({mi:i,t:r.start,h:"생산 시간에 비해 생산량이 너무 많음",w:"시간당 "+fmt(r.produced/h)+"개로 계산됩니다 (설정 속도 "+fmt(r.rate)+"개). 시작과 종료 일시를 확인하세요.",r:r,c:["runs_log",r._id,"cap"]})})}
+   if(r.rate>0&&h>0&&(+r.produced||0)/h>Math.max.apply(null,[r.rate].concat(rcOf(r).map(function(x){return x.from})))*1.05&&!gjHas(r,"cap"))out.push({mi:i,t:r.start,h:"생산 시간에 비해 생산량이 너무 많음",w:"시간당 "+fmt(r.produced/h)+"개로 계산됩니다 (설정 속도 "+fmt(r.rate)+"개). 시작과 종료 일시를 확인하세요.",r:r,c:["runs_log",r._id,"cap"]})})}
  out.sort(function(a,b){return b.t-a.t});no.sort(function(a,b){return b.sMs-a.sMs});return{out:out,no:no}}
 function gjBtn(c){return RRO?"":'<button data-gj="ok" data-c="'+esc(c.join("|"))+'" title="확인했고 문제가 없는 기록이면 누르세요. 목록에서 사라집니다">이상 없음</button>'}
 function gjStop(x){return'<div class="gjr"><div class="t">'+clock(x.sMs)+' ~ '+hm(x.eMs)+' · <b>'+fmt(x.min)+'분</b> · '+esc(x.eq||"-")+(gjNo(x)?'':' · '+esc(x.prob))+(x.ts?' <span class="note">입력 '+clock(x.ts)+'</span>':'')+'</div>'+(RRO?"":'<button data-sedit="'+esc(x._id)+'">수정</button> <button data-sdel="'+esc(x._id)+'">삭제</button>')+'</div>'}
@@ -2637,10 +2640,10 @@ var RDB=null,RUN=null,RUNS=[],RMODE="",RLOAD=true,RRO=/[?&]view=1(&|$)/.test(loc
 var US=null,DC={},ELOG=[],EDSHOW=100,EDQ="",EDM=-1,EDC="";
 /* 수정 이력(edit_log): 모든 추가·수정·삭제를 언제·무엇을·어떤 값에서 어떤 값으로 바꿨는지 따로 쌓음 */
 var EDCOL={run_cur:"생산 진행",runs_log:"생산 기록",stops_log:"정지 기록",run_open:"정지 중",speed_log:"속도 조정",maint:"정비 일정",pm_log:"예방정비",part_stock:"부품 재고",part_changes:"부품 교체",part_cycles:"부품 교체 주기",parts:"부품",hours:"가동시간",crew:"근무자",daily_reports:"일일현황보고",gift_events:"선물포장기",work_reports:"작업일보 입력"};
-var EDF={item:"제품",recipe:"레시피",note:"메모",plan:"계획",rate:"시간당",start:"시작",end:"종료",stops:"정지 구간",adj:"실적 보정",produced:"생산량",actual:"실적",stopMin:"정지(분)",gjk:"점검 확인",date:"일자",st:"시작",en:"종료",sMs:"시작",eMs:"종료",min:"분",eq:"설비",loc:"위치",prob:"문제점",act:"조치",from:"시작일",to:"종료일",spd:"속도",loss:"손실(분)",cause:"원인",ex:"가동률 제외",qty:"수량",used:"중고 수량",no:"부품번호",mi:"호기",det:"상세 내용",spc:"특이사항",imgs:"사진",wmi:"호기",pdfs:"체크리스트 PDF",hrs:"누적 가동시간",proc:"공정"};
+var EDF={item:"제품",recipe:"레시피",note:"메모",plan:"계획",rate:"시간당",start:"시작",end:"종료",stops:"정지 구간",adj:"실적 보정",produced:"생산량",actual:"실적",stopMin:"정지(분)",gjk:"점검 확인",date:"일자",st:"시작",en:"종료",sMs:"시작",eMs:"종료",min:"분",eq:"설비",loc:"위치",prob:"문제점",act:"조치",from:"시작일",to:"종료일",spd:"속도",loss:"손실(분)",cause:"원인",ex:"가동률 제외",qty:"수량",used:"중고 수량",no:"부품번호",mi:"호기",det:"상세 내용",spc:"특이사항",imgs:"사진",wmi:"호기",pdfs:"체크리스트 PDF",hrs:"누적 가동시간",proc:"공정",chg:"속도 변경"};
 var EDSKIP={byN:1,ebyN:1,eat:1,ts:1,_id:1,_mi:1,qts:1,mc:1,sMs:1,eMs:1};
 function edVal(k,v){if(k==="pdfs"&&Array.isArray(v))return v.map(function(p){return p.n}).join(", ")||"-";if(k==="imgs"&&Array.isArray(v))return v.length+"장";if(k==="wmi"&&v!=null)return wmNm(v);if(v==null||v==="")return"-";if(typeof v==="number"&&v>1e12){var d=new Date(v);return(d.getMonth()+1)+"/"+d.getDate()+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
- if(k==="stops"&&Array.isArray(v))return v.length+"회";if(k==="adj"&&typeof v==="object")return v.q!=null?String(v.q):"있음";if(k==="mi"&&MC[v])return MC[v]+"호기";if(typeof v==="boolean")return v?"예":"아니오";
+ if(k==="stops"&&Array.isArray(v))return v.length+"회";if(k==="chg"&&Array.isArray(v))return v.map(function(x){return fmt(x.from)+"→"+fmt(x.to)+" "+hm(x.at)}).join(", ")||"-";if(k==="adj"&&typeof v==="object")return v.q!=null?String(v.q):"있음";if(k==="mi"&&MC[v])return MC[v]+"호기";if(typeof v==="boolean")return v?"예":"아니오";
  var s=typeof v==="object"?JSON.stringify(v):String(v);return s.length>60?s.slice(0,60)+"…":s}
 function edDiff(a,b){var ch=[],ks={};Object.keys(a||{}).concat(Object.keys(b||{})).forEach(function(k){ks[k]=1});
  Object.keys(ks).forEach(function(k){if(EDSKIP[k])return;var x=a?a[k]:undefined,y=b?b[k]:undefined;if(JSON.stringify(x)===JSON.stringify(y))return;ch.push([EDF[k]||k,edVal(k,x),edVal(k,y)])});return ch}
@@ -2677,9 +2680,33 @@ function edSub(){if(!RDB)return;try{if(EDUN)EDUN()}catch(e){}EDUN=RDB.collection
 function needOld(ymd){if(!ymd||!window.__fbAll||!window.__fbFrom||window.__fbAllDone)return;if(ymd<runYmd(window.__fbFrom))window.__fbAll()}
 function who(x){return""}
 function rNet(r,t){var st=0;(r.stops||[]).forEach(function(s){var a=Math.max(s[0],r.start||0),b=s[1]==null?t:s[1];b=Math.min(b,t);if(a<t&&b>a)st+=b-a});return{net:Math.max(0,t-r.start-st),stop:st}}
+/* ==== 생산 도중 속도 변경: r.chg=[{at,from,to,why}] (시각순), r.rate 는 항상 지금(마지막) 속도 ==== */
+function rcOf(r){return r&&Array.isArray(r.chg)?r.chg:[]}
+/* 시작부터 t 까지 설정 속도대로면 나올 수량 (정지 제외) */
+function rPace(r,t){var g=rcOf(r);if(!g.length)return r.rate*rNet(r,t).net/3600000;var s=0,p=0,v=g[0].from;g.forEach(function(x){if(x.at>=t)return;var n=rNet(r,x.at).net;s+=v*Math.max(0,n-p);p=Math.max(p,n);v=x.to});return(s+v*Math.max(0,rNet(r,t).net-p))/3600000}
+/* 시각순으로 세우고 앞뒤 속도를 이어 줌. 남은 변경이 없으면 처음 속도로 */
+function rcSet(r,base,list){list=list.slice().sort(function(a,b){return a.at-b.at});var v=base;list=list.map(function(x){var o={at:x.at,from:v,to:x.to,why:x.why||""};v=x.to;return o});r.rate=v;if(list.length)r.chg=list;else delete r.chg;return r}
+function rcWhen(r,at){return dkey(at)===dkey(r.start)?hm(at):clock(at)}
+function rcTxt(r){var g=rcOf(r);return g.length?"속도 "+fmt(g[0].from)+g.map(function(x){return" → "+fmt(x.to)+" ("+rcWhen(r,x.at)+"부터"+(x.why?", "+x.why:"")+")"}).join(""):""}
+function rcRates(r){var g=rcOf(r);return g.length?[g[0].from].concat(g.map(function(x){return x.to})).map(fmt).join("→"):r.rate?fmt(r.rate):""}
+function rcNote(r){return[(r.note||"").trim(),rcTxt(r)].filter(Boolean).join(" / ")}
+function rcList(r){var g=rcOf(r);return g.length?'<div style="margin-top:6px">'+g.map(function(x,i){return'<div style="margin-top:4px">⚡ <b>'+fmt(x.from)+' → '+fmt(x.to)+'</b> · '+rcWhen(r,x.at)+'부터'+(x.why?' · '+esc(x.why):'')+(RRO?'':' <button type="button" data-rcx="'+x.at+'" aria-label="'+rcWhen(r,x.at)+' 속도 변경 지우기">지우기</button>')+'</div>'}).join("")+'</div>':""}
+function rcOpen(){if(!RUN||RRO||!RDB)return;var st0=RUN.start,mc=MC[CM];
+ editBox("속도 변경 · "+mc+"호기 (지금 시간당 "+fmt(RUN.rate)+")",[{l:"바꾼 시각",t:"datetime-local",v:localIn(Date.now())},{l:"새 시간당 속도",t:"number",v:""},{l:"이유 (선택)",v:""}],async function(v){
+  var c=RUNMAP[mc];if(!c||c.start!==st0)return"생산 기록이 바뀌었습니다. 창을 닫고 다시 확인하세요.";
+  var at=new Date(v[0]).getTime(),q=Math.round(+v[1]);if(!isFinite(at))return"바꾼 시각을 입력하세요.";if(!(q>0))return"새 속도를 입력하세요.";
+  if(q<1000||q>60000)return"속도를 확인하세요. 시간당 개수로 적습니다 (예: 24000).";
+  if(at<=c.start)return"바꾼 시각이 생산 시작("+clock(c.start)+")보다 늦어야 합니다. 처음부터 그 속도였다면 [수정]에서 고치세요.";if(at>Date.now()+60000)return"아직 오지 않은 시각입니다.";
+  var g=rcOf(c),base=g.length?g[0].from:c.rate;if(g.some(function(x){return Math.abs(x.at-at)<60000}))return"같은 시각에 적은 속도 변경이 이미 있습니다.";
+  var was=base;g.forEach(function(x){if(x.at<at)was=x.to});if(was===q)return"그때 속도가 이미 "+fmt(q)+"입니다.";if((q<was*.6||q>was*1.5)&&!confirm("새 속도가 "+fmt(q)+"개 맞나요?\n\n바꾸기 전 속도 "+fmt(was)+"개와 차이가 큽니다. 0이 빠지거나 더 들어가지 않았는지 확인하세요."))return"새 속도를 다시 확인하세요.";
+  var o=rcSet(JSON.parse(JSON.stringify(c)),base,g.concat([{at:at,to:q,why:v[2].slice(0,60)}]));
+  try{if(await runStaleChk(mc,st0))return;await RDB.doc("run_cur/"+mc).set(runClean(o))}catch(e){return"저장하지 못했습니다."}
+  if($("rmsg"))$("rmsg").textContent="속도 변경을 저장했습니다. "+fmt(was)+" → "+fmt(q)+" ("+rcWhen(o,at)+"부터)"})}
+document.addEventListener("click",async function(ev){var b=ev.target.closest&&ev.target.closest("[data-rcx]");if(!b||!RUN||RRO||!RDB)return;var at=+b.getAttribute("data-rcx"),g=rcOf(RUN),x=g.filter(function(z){return z.at===at})[0];if(!x||!confirm("이 속도 변경을 지울까요?\n\n"+fmt(x.from)+" → "+fmt(x.to)+" · "+rcWhen(RUN,at)+"부터"))return;
+ await rSave(rcSet(JSON.parse(JSON.stringify(RUN)),g[0].from,g.filter(function(z){return z.at!==at})))});
 function rCalc(r,now){
- var n=rNet(r,now),pace=Math.min(r.plan,r.rate*n.net/3600000),p=pace,ar=r.rate,has=false;
- if(r.adj){var na=rNet(r,r.adj.at).net;if(na>=600000){ar=r.adj.q/(na/3600000);has=true}p=r.adj.q+ar*Math.max(0,n.net-na)/3600000}
+ var n=rNet(r,now),pw=rPace(r,now),pace=Math.min(r.plan,pw),p=pace,ar=r.rate,has=false;
+ if(r.adj){var na=rNet(r,r.adj.at).net;if(na>=600000){var pa=rPace(r,r.adj.at);ar=rcOf(r).length&&pa>0?r.rate*r.adj.q/pa:r.adj.q/(na/3600000);has=true}p=r.adj.q+(rcOf(r).length?(ar/r.rate)*Math.max(0,pw-rPace(r,r.adj.at)):ar*Math.max(0,n.net-na)/3600000)}
  var lossMs=r._mi!=null?spdLossMs(r._mi,r.adj?r.adj.at:r.start,now):0;p-=r.rate*lossMs/3600000;
  p=Math.min(r.plan,Math.max(0,p));
  var stopped=(r.stops||[]).some(function(s){return s[1]==null}),rem=r.plan-p,remMs=ar>0?rem/ar*3600000:0;
@@ -2749,7 +2776,7 @@ function paintRL(){
  var el=$("hrl");if(!el)return;
  var a=runsSorted(runsInPeriod());
  if(!a.length){el.dataset.h="";el.innerHTML='<div class="note">이 기간에 포털에서 종료한 생산 기록이 없습니다. 각 호기 탭에서 생산 시작·종료를 입력하면 여기에 쌓입니다.</div>';return}
-var hh0='<div class="tw"><table><tr><th>호기</th><th>제품</th><th>레시피</th><th>시작</th><th>종료</th><th class="n">생산량</th><th class="n" title="정지 포함: 생산량 ÷ (시작~종료 전체 시간) · 생산 중: 생산량 ÷ (전체 시간 − 정지)">시간당 CAPA</th><th class="n">계획</th><th class="n">달성</th><th class="n">정지</th><th class="n">가동률</th><th>특이사항</th><th></th></tr>'+a.map(function(x){return'<tr><td style="white-space:nowrap"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+cv(x.mi)+';margin-right:6px"></i>'+MC[x.mi]+'호기</td><td>'+esc(x.item||"-")+'</td><td>'+esc([x.recipe,x.gtype].filter(Boolean).join(" · ")||"-")+'</td><td>'+clock(x.start)+'</td><td>'+clock(x.end)+'</td><td class="n">'+fmt(x.produced)+'</td><td class="n" style="white-space:nowrap">'+capTxt(x.produced,(x.end-x.start)/60000,x.stopMin)+'</td><td class="n">'+fmt(x.plan)+'</td><td class="n">'+(x.plan?(x.produced/x.plan*100).toFixed(1)+"%"+(x.actual?"":"(추정)"):"-")+'</td><td class="n">'+x.stopMin+'분</td><td class="n">'+avTxt(x)+'</td><td>'+esc(x.note||"")+'</td><td>'+rBtns(x)+'</td></tr>'}).join("")+'</table></div>';
+var hh0='<div class="tw"><table><tr><th>호기</th><th>제품</th><th>레시피</th><th>시작</th><th>종료</th><th class="n">생산량</th><th class="n" title="정지 포함: 생산량 ÷ (시작~종료 전체 시간) · 생산 중: 생산량 ÷ (전체 시간 − 정지)">시간당 CAPA</th><th class="n">계획</th><th class="n">달성</th><th class="n">정지</th><th class="n">가동률</th><th>특이사항</th><th></th></tr>'+a.map(function(x){return'<tr><td style="white-space:nowrap"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+cv(x.mi)+';margin-right:6px"></i>'+MC[x.mi]+'호기</td><td>'+esc(x.item||"-")+'</td><td>'+esc([x.recipe,x.gtype].filter(Boolean).join(" · ")||"-")+'</td><td>'+clock(x.start)+'</td><td>'+clock(x.end)+'</td><td class="n">'+fmt(x.produced)+'</td><td class="n" style="white-space:nowrap">'+capTxt(x.produced,(x.end-x.start)/60000,x.stopMin)+'</td><td class="n">'+fmt(x.plan)+'</td><td class="n">'+(x.plan?(x.produced/x.plan*100).toFixed(1)+"%"+(x.actual?"":"(추정)"):"-")+'</td><td class="n">'+x.stopMin+'분</td><td class="n">'+avTxt(x)+'</td><td>'+esc(rcNote(x))+'</td><td>'+rBtns(x)+'</td></tr>'}).join("")+'</table></div>';
  if(el.dataset.h!==hh0){el.dataset.h=hh0;el.innerHTML=hh0}
 }
 function topEq(rows){
@@ -2783,9 +2810,9 @@ async function doneDelta(mi,bef,oldId,a,b){
 function runStopMin(mi,r,t,ms){if(!SLOGALL.length)return Math.round(ms/60000);var v=SLOGALL.filter(function(x){return x.mi===mi&&x.sMs&&x.eMs});(r.stops||[]).forEach(function(s){if(s[1]==null)v=v.concat([{sMs:s[0],eMs:t}])});return Math.round(unionMin(v,r.start,t))}
 function editRun(){
  if(!RUN||RRO)return;
- editBox("진행 중인 생산 수정",[{l:"제품",v:RUN.item||"",list:"rpl"},{l:"생산 시작",t:"datetime-local",v:localIn(RUN.start)},{l:"계획량",t:"number",v:RUN.plan},{l:"시간당 속도",t:"number",v:RUN.rate},{l:"특이사항",v:RUN.note||""},{l:"구분",opts:["본생산","시생산"],v:RUN.trial?"시생산":"본생산"}].concat(NITRO.indexOf(CM)>=0?[{l:"질소충진 레시피",opts:RCP,v:RUN.recipe||""}]:[]).concat(GFT.indexOf(CM)>=0?[{l:"선물포장 타입",opts:[""].concat(GTYM[CM]),v:RUN.gtype||""}]:[]),async function(v){
+ editBox("진행 중인 생산 수정",[{l:"제품",v:RUN.item||"",list:"rpl"},{l:"생산 시작",t:"datetime-local",v:localIn(RUN.start)},{l:"계획량",t:"number",v:RUN.plan},{l:rcOf(RUN).length?"시간당 속도 (마지막으로 바꾼 속도)":SPDM.indexOf(CM)<0?"시간당 속도 (처음부터 잘못 넣었을 때만. 도중에 바꿨으면 [속도 변경])":"시간당 속도",t:"number",v:RUN.rate},{l:"특이사항",v:RUN.note||""},{l:"구분",opts:["본생산","시생산"],v:RUN.trial?"시생산":"본생산"}].concat(NITRO.indexOf(CM)>=0?[{l:"질소충진 레시피",opts:RCP,v:RUN.recipe||""}]:[]).concat(GFT.indexOf(CM)>=0?[{l:"선물포장 타입",opts:[""].concat(GTYM[CM]),v:RUN.gtype||""}]:[]),async function(v){
   var st=new Date(v[1]).getTime(),q=+v[2],r=+v[3];if(!isFinite(st)||!(q>0)||!(r>0))return"시작 시각, 계획량, 속도를 확인하세요.";
-  var c=JSON.parse(JSON.stringify(RUN));c.item=v[0].slice(0,80);c.start=st;c.plan=Math.round(q);c.rate=Math.round(r);c.note=(v[4]||"").slice(0,200);c.trial=v[5]==="시생산";if(NITRO.indexOf(CM)>=0)c.recipe=v[6];if(GFT.indexOf(CM)>=0)c.gtype=v[v.length-1];
+  var c=JSON.parse(JSON.stringify(RUN));c.item=v[0].slice(0,80);c.start=st;c.plan=Math.round(q);if(rcOf(c).length){var g0=c.chg[0].from,g1=c.chg.slice();g1[g1.length-1]=Object.assign({},g1[g1.length-1],{to:Math.round(r)});rcSet(c,g0,g1.filter(function(x){return x.at>st}));if(!rcOf(c).length)c.rate=Math.round(r)}else c.rate=Math.round(r);c.note=(v[4]||"").slice(0,200);c.trial=v[5]==="시생산";if(NITRO.indexOf(CM)>=0)c.recipe=v[6];if(GFT.indexOf(CM)>=0)c.gtype=v[v.length-1];
   try{if(await runStaleChk(MC[CM],RUN.start))return;await RDB.doc("run_cur/"+MC[CM]).set(runClean(c))}catch(e){return"저장하지 못했습니다."}
  });
 }
@@ -2823,14 +2850,14 @@ async function rSave(obj){if(!RDB||RBUSY)return;RBUSY=true;try{if(await runStale
 function rBtns(x){return who(x)+(RRO?"":'<button data-redit="'+esc(x._id)+'">수정</button> <button data-rdel="'+esc(x._id)+'">삭제</button>')}
 function rHist(){
  if(!RUNS.length)return"";
- return'<div style="margin-top:14px"><div class="note" style="margin-bottom:4px">최근 생산 기록</div><div class="tw"><table><tr><th>제품</th><th>레시피</th><th>시작</th><th>종료</th><th class="n">생산량</th><th class="n">시간당 CAPA</th><th class="n">계획</th><th class="n">달성</th><th class="n">정지</th><th class="n">가동률</th><th>특이사항</th><th></th></tr>'+RUNS.slice(0,5).map(function(x){return'<tr><td>'+esc(x.item||"-")+(x.trial?' <span class="badge" style="background:var(--warn)">시생산</span>':'')+'</td><td>'+esc([x.recipe,x.gtype].filter(Boolean).join(" · ")||"-")+'</td><td>'+clock(x.start)+'</td><td>'+clock(x.end)+'</td><td class="n">'+fmt(x.produced)+'</td><td class="n" style="white-space:nowrap">'+capTxt(x.produced,(x.end-x.start)/60000,x.stopMin)+'</td><td class="n">'+fmt(x.plan)+'</td><td class="n">'+(x.plan?(x.produced/x.plan*100).toFixed(1)+'%'+(x.actual?'':'(추정)'):'-')+'</td><td class="n">'+x.stopMin+'분</td><td class="n">'+avTxt(x)+'</td><td>'+esc(x.note||"")+'</td><td>'+rBtns(x)+'</td></tr>'}).join("")+'</table></div></div>';
+ return'<div style="margin-top:14px"><div class="note" style="margin-bottom:4px">최근 생산 기록</div><div class="tw"><table><tr><th>제품</th><th>레시피</th><th>시작</th><th>종료</th><th class="n">생산량</th><th class="n">시간당 CAPA</th><th class="n">계획</th><th class="n">달성</th><th class="n">정지</th><th class="n">가동률</th><th>특이사항</th><th></th></tr>'+RUNS.slice(0,5).map(function(x){return'<tr><td>'+esc(x.item||"-")+(x.trial?' <span class="badge" style="background:var(--warn)">시생산</span>':'')+'</td><td>'+esc([x.recipe,x.gtype].filter(Boolean).join(" · ")||"-")+'</td><td>'+clock(x.start)+'</td><td>'+clock(x.end)+'</td><td class="n">'+fmt(x.produced)+'</td><td class="n" style="white-space:nowrap">'+capTxt(x.produced,(x.end-x.start)/60000,x.stopMin)+'</td><td class="n">'+fmt(x.plan)+'</td><td class="n">'+(x.plan?(x.produced/x.plan*100).toFixed(1)+'%'+(x.actual?'':'(추정)'):'-')+'</td><td class="n">'+x.stopMin+'분</td><td class="n">'+avTxt(x)+'</td><td>'+esc(rcNote(x))+'</td><td>'+rBtns(x)+'</td></tr>'}).join("")+'</table></div></div>';
 }
 function rChart(r,c,now){
  var W=560,H=190,l=58,rt=12,t=12,b=26,t0=r.start,t1=Math.max(now,c.done?now:c.eta);if(t1<=t0)t1=t0+3600000;
  function X(t){return l+(W-l-rt)*(t-t0)/(t1-t0)}function Y(v){return t+(H-t-b)*(1-v/r.plan)}
  var g="",i,pl="",k;
  for(i=0;i<=2;i++){var y=Y(r.plan*i/2);g+='<line x1="'+l+'" x2="'+(W-rt)+'" y1="'+y+'" y2="'+y+'"/><text x="'+(l-5)+'" y="'+(y+4)+'" text-anchor="end">'+fmt(r.plan*i/2)+'</text>'}
- for(k=0;k<=48;k++){var tt=t0+(t1-t0)*k/48,v=Math.min(r.plan,r.rate*rNet(r,tt).net/3600000);pl+=(k?"L":"M")+X(tt).toFixed(1)+" "+Y(v).toFixed(1)}
+ for(k=0;k<=48;k++){var tt=t0+(t1-t0)*k/48,v=Math.min(r.plan,rPace(r,tt));pl+=(k?"L":"M")+X(tt).toFixed(1)+" "+Y(v).toFixed(1)}
  var pts=[[t0,0]];(r.adjs||(r.adj?[r.adj]:[])).forEach(function(a){if(a.at>t0&&a.at<now)pts.push([a.at,a.q])});pts.push([now,c.p]);
  var ac="";pts.forEach(function(q,m){ac+=(m?"L":"M")+X(q[0]).toFixed(1)+" "+Y(q[1]).toFixed(1)});
  var x='<path d="'+pl+'" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 4"/><path d="'+ac+'" fill="none" stroke="var(--mF)" stroke-width="2.5" stroke-linejoin="round"/>';
@@ -2838,7 +2865,7 @@ function rChart(r,c,now){
  pts.slice(1).forEach(function(q){x+='<circle cx="'+X(q[0]).toFixed(1)+'" cy="'+Y(q[1]).toFixed(1)+'" r="3.5" fill="var(--mF)"/>'});
  x+='<line x1="'+X(now).toFixed(1)+'" x2="'+X(now).toFixed(1)+'" y1="'+t+'" y2="'+(H-b)+'" stroke="var(--ink)" stroke-opacity=".35"/>';
  x+='<text x="'+X(t0)+'" y="'+(H-8)+'" text-anchor="start">'+hm(t0)+' 시작</text><text x="'+Math.min(W-rt-30,Math.max(l+60,X(now)))+'" y="'+(H-8)+'" text-anchor="middle">지금 '+hm(now)+'</text>'+(c.done?'':'<text x="'+(W-rt)+'" y="'+(H-8)+'" text-anchor="end">예상 종료 '+hm(c.eta)+'</text>');
- return'<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="계획 페이스와 실제 생산 누적"><g class="grid">'+g+'</g>'+x+'</svg><div class="legend"><span><i style="background:var(--mute)"></i>계획 페이스 (시간당 '+fmt(r.rate)+', 정지 제외)</span><span><i style="background:var(--mF)"></i>실제·추정 생산</span><span><i style="background:var(--accent)"></i>예상 도달</span></div>';
+ return'<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="계획 페이스와 실제 생산 누적"><g class="grid">'+g+'</g>'+x+'</svg><div class="legend"><span><i style="background:var(--mute)"></i>계획 페이스 (시간당 '+rcRates(r)+', 정지 제외)</span><span><i style="background:var(--mF)"></i>실제·추정 생산</span><span><i style="background:var(--accent)"></i>예상 도달</span></div>';
 }
 function monPaint(){
  var A=$("monA"),B=$("monB");if(!A||!B)return;var now=Date.now(),td=dkey(now),a="",b="",i,n=0;
@@ -2874,7 +2901,7 @@ function runPaint(){
    if(hm0.dataset.h!==mh){hm0.dataset.h=mh;hm0.innerHTML=mh}}
   var lv=$("hlive"+i0);if(lv){if(cc0){lv.hidden=false;lv.className="live"+(op?" stp":"");var nst=(rr.stops||[]).length;
    var e0=cc0.done?"계획 도달":(dkey(cc0.eta)===dkey(now)?hm(cc0.eta):clock(cc0.eta));
-   lv.innerHTML='<div class="lt">'+(op?"● 정지 중 · 실시간":"● 생산 중 · 실시간")+'</div><dl><dt>현재 생산량</dt><dd>'+fmt(Math.round(cc0.p))+' / '+fmt(rr.plan)+'</dd><dt>시작 → 예상 종료</dt><dd>'+(dkey(rr.start)===dkey(now)?hm(rr.start):clock(rr.start))+' → '+e0+'</dd><dt>시간당 CAPA</dt><dd>'+((cc0.net+cc0.stop)>=600000?fmt(Math.round(cc0.p/((cc0.net+cc0.stop)/3600000)))+' <small class="note">정지 포함</small>':'<small class="note">시작 10분 후 표시</small>')+(cc0.has?' <small class="note">· 생산 중 '+fmt(Math.round(cc0.ar))+'</small>':'')+' <small class="note">/ 기준 '+fmt(rr.rate)+'</small></dd><dt>생산 / 정지</dt><dd>'+dur(cc0.net)+' / '+dur(cc0.stop)+(nst?" · "+nst+"회":"")+'</dd>'+(rr.recipe?'<dt>레시피</dt><dd>'+esc(rr.recipe)+'</dd>':'')+(cc0.loss>0?'<dt>속도 손실</dt><dd>'+dur(cc0.loss)+' 환산</dd>':'')+(rr.note?'<dt>특이사항</dt><dd class="clamp" title="'+esc(rr.note)+'">'+esc(rr.note)+'</dd>':'')+'</dl>';
+   lv.innerHTML='<div class="lt">'+(op?"● 정지 중 · 실시간":"● 생산 중 · 실시간")+'</div><dl><dt>현재 생산량</dt><dd>'+fmt(Math.round(cc0.p))+' / '+fmt(rr.plan)+'</dd><dt>시작 → 예상 종료</dt><dd>'+(dkey(rr.start)===dkey(now)?hm(rr.start):clock(rr.start))+' → '+e0+'</dd><dt>시간당 CAPA</dt><dd>'+((cc0.net+cc0.stop)>=600000?fmt(Math.round(cc0.p/((cc0.net+cc0.stop)/3600000)))+' <small class="note">정지 포함</small>':'<small class="note">시작 10분 후 표시</small>')+(cc0.has?' <small class="note">· 생산 중 '+fmt(Math.round(cc0.ar))+'</small>':'')+' <small class="note">/ 기준 '+fmt(rr.rate)+(rcOf(rr).length?' ('+rcWhen(rr,rcOf(rr)[rcOf(rr).length-1].at)+' 변경)':'')+'</small></dd><dt>생산 / 정지</dt><dd>'+dur(cc0.net)+' / '+dur(cc0.stop)+(nst?" · "+nst+"회":"")+'</dd>'+(rr.recipe?'<dt>레시피</dt><dd>'+esc(rr.recipe)+'</dd>':'')+(cc0.loss>0?'<dt>속도 손실</dt><dd>'+dur(cc0.loss)+' 환산</dd>':'')+(rr.note?'<dt>특이사항</dt><dd class="clamp" title="'+esc(rr.note)+'">'+esc(rr.note)+'</dd>':'')+'</dl>';
    LV.run++;if(op)LV.stop++;LV.q+=cc0.p;LV.net+=cc0.net;LV.st+=cc0.stop}else{lv.hidden=true;lv.innerHTML=""}}
   var aj0=$("hadj"+i0);if(aj0)aj0.hidden=!cc0||RRO||!RDB;
   if(!cc0&&mt)LV.mt++;
@@ -2910,15 +2937,15 @@ function runPaint(){
   }else{
    body.className="";body.innerHTML='<div id="rhd" style="margin-bottom:10px"></div><div class="prog"><i id="rbar"></i><u id="rpace" style="position:absolute;top:0;bottom:0;width:3px;background:var(--ink);opacity:.75"></u><b id="rpc"></b></div><div class="note" id="rcap" style="margin-top:4px"></div>'+
    '<div class="grid g4" style="margin-top:12px" id="rk"></div><div id="rch" style="margin-top:12px"></div>'+
-   '<div class="bar" style="margin:12px 0 0"><label style="flex:1;min-width:240px">특이사항 <input id="rnote" placeholder="예: Tank에 유액 채우고 생산 / 원료 교체 / 설비 이상 등" style="width:100%;max-width:520px"></label><button id="rnsv">특이사항 저장</button></div><div class="rbtn"><button id="rst"></button><label class="note">실적 보정 / 최종 생산량 <input type="number" id="ra" placeholder="카운터 값" style="width:130px"></label><button id="rap">적용</button><label class="note">종료 시각 <input type="datetime-local" id="rfe" title="비우면 지금 시각"></label><button id="redit">수정</button><button id="rfin" class="pri">생산 종료</button><button id="rcan">취소</button></div><div id="rmsg" class="note" style="margin-top:6px"></div>'+rHist();
+   '<div class="bar" style="margin:12px 0 0"><label style="flex:1;min-width:240px">특이사항 <input id="rnote" placeholder="예: Tank에 유액 채우고 생산 / 원료 교체 / 설비 이상 등" style="width:100%;max-width:520px"></label><button id="rnsv">특이사항 저장</button></div><div class="rbtn"><button id="rst"></button><label class="note">실적 보정 / 최종 생산량 <input type="number" id="ra" placeholder="카운터 값" style="width:130px"></label><button id="rap">적용</button><label class="note">종료 시각 <input type="datetime-local" id="rfe" title="비우면 지금 시각"></label>'+(SPDM.indexOf(CM)<0?'<button id="rcgo">속도 변경</button>':'')+'<button id="redit">수정</button><button id="rfin" class="pri">생산 종료</button><button id="rcan">취소</button></div><div id="rmsg" class="note" style="margin-top:6px"></div>'+rHist();
    $("rst").onclick=function(){if(RRO)return;(OPEN||(RUN&&(RUN.stops||[]).some(function(x){return x[1]==null})))?liveEnd():liveStart()};
    $("rap").onclick=function(){if(RRO)return;var v=+$("ra").value;if($("ra").value===""||!(v>=0))return;var r=JSON.parse(JSON.stringify(RUN));var ad={q:Math.round(v),at:Date.now()};r.adj=ad;r.adjs=(r.adjs||[]).concat([ad]).slice(-24);rSave(r)};
-   $("rfin").onclick=async function(){if(!RDB||RRO)return;if(await runStaleChk(MC[CM],RUN&&RUN.start))return;var t=Date.now(),ev=$("rfe").value?new Date($("rfe").value).getTime():0;if(ev){if(ev<=RUN.start){$("rmsg").textContent="종료 시각이 시작 시각보다 늦어야 합니다.";return}t=ev}var cc=rCalc(RUN,t),fv=parseFloat($("ra").value),fin=fv>=0?fv:cc.p;try{await RDB.doc("runs_log/"+MC[CM]+"_"+t).set({mi:CM,item:RUN.item||"",note:($("rnote")?$("rnote").value.trim():RUN.note||"").slice(0,200),recipe:RUN.recipe||"",gtype:RUN.gtype||"",start:RUN.start,end:t,plan:RUN.plan,rate:RUN.rate,produced:Math.round(fin),actual:fv>=0,stopMin:runStopMin(CM,RUN,t,cc.stop),trial:!!RUN.trial});await RDB.doc("run_cur/"+MC[CM]).delete()}catch(e){$("rmsg").textContent="저장하지 못했습니다."}};
-   $("redit").onclick=editRun;$("rnote").value=RUN.note||"";$("rnsv").onclick=function(){if(RRO)return;var r=JSON.parse(JSON.stringify(RUN));r.note=$("rnote").value.trim().slice(0,200);rSave(r).then(function(){$("rmsg").textContent="특이사항을 저장했습니다."})};
+   $("rfin").onclick=async function(){if(!RDB||RRO)return;if(await runStaleChk(MC[CM],RUN&&RUN.start))return;var t=Date.now(),ev=$("rfe").value?new Date($("rfe").value).getTime():0;if(ev){if(ev<=RUN.start){$("rmsg").textContent="종료 시각이 시작 시각보다 늦어야 합니다.";return}t=ev}var cc=rCalc(RUN,t),fv=parseFloat($("ra").value),fin=fv>=0?fv:cc.p;try{await RDB.doc("runs_log/"+MC[CM]+"_"+t).set(Object.assign(rcOf(RUN).filter(function(x){return x.at<t}).length?{chg:rcOf(RUN).filter(function(x){return x.at<t})}:{},{mi:CM,item:RUN.item||"",note:($("rnote")?$("rnote").value.trim():RUN.note||"").slice(0,200),recipe:RUN.recipe||"",gtype:RUN.gtype||"",start:RUN.start,end:t,plan:RUN.plan,rate:RUN.rate,produced:Math.round(fin),actual:fv>=0,stopMin:runStopMin(CM,RUN,t,cc.stop),trial:!!RUN.trial}));await RDB.doc("run_cur/"+MC[CM]).delete()}catch(e){$("rmsg").textContent="저장하지 못했습니다."}};
+   $("redit").onclick=editRun;if($("rcgo"))$("rcgo").onclick=rcOpen;$("rnote").value=RUN.note||"";$("rnsv").onclick=function(){if(RRO)return;var r=JSON.parse(JSON.stringify(RUN));r.note=$("rnote").value.trim().slice(0,200);rSave(r).then(function(){$("rmsg").textContent="특이사항을 저장했습니다."})};
    $("rcan").onclick=async function(){if(!RDB||RRO)return;if(!this.dataset.sure){this.dataset.sure=1;this.textContent="한 번 더 누르면 취소";return}try{if(await runStaleChk(MC[CM],RUN&&RUN.start))return;await RDB.doc("run_cur/"+MC[CM]).delete()}catch(e){}};
   }}
  if(mode==="run"){
-  $("rhd").innerHTML='<b>'+esc(RUN.item||"제품 미입력")+'</b>'+(RUN.trial?' <span class="badge" style="background:var(--warn)">시생산</span>':'')+(RUN.recipe?' <span class="badge" style="background:var(--accent)">'+esc(RUN.recipe)+'</span>':'')+' <span class="note">· 시작 '+clock(RUN.start)+' · 계획 '+fmt(RUN.plan)+' · 시간당 '+fmt(RUN.rate)+'</span> '+(c.stopped?'<span class="badge stop">정지 중</span>':c.done?'<span class="badge">계획 도달</span>':'<span class="badge">생산 중</span>');
+  $("rhd").innerHTML='<b>'+esc(RUN.item||"제품 미입력")+'</b>'+(RUN.trial?' <span class="badge" style="background:var(--warn)">시생산</span>':'')+(RUN.recipe?' <span class="badge" style="background:var(--accent)">'+esc(RUN.recipe)+'</span>':'')+' <span class="note">· 시작 '+clock(RUN.start)+' · 계획 '+fmt(RUN.plan)+' · 시간당 '+fmt(RUN.rate)+'</span> '+(c.stopped?'<span class="badge stop">정지 중</span>':c.done?'<span class="badge">계획 도달</span>':'<span class="badge">생산 중</span>')+rcList(RUN);
   $("rbar").style.width=Math.min(100,c.pct)+"%";$("rpc").textContent=c.pct.toFixed(1)+"%";
   $("rpace").style.left="calc("+Math.min(100,c.pace/RUN.plan*100)+"% - 1px)";
   $("rcap").textContent="검은 선은 계획 페이스 위치입니다 ("+fmt(c.pace)+" · "+(c.pace/RUN.plan*100).toFixed(1)+"%).";
@@ -3303,7 +3330,7 @@ function runsXml(a){
  W.forEach(function(w,i){x+='<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>'});
  x+='</cols><sheetData><row r="1">'+H.map(function(h,i){return xStr(xc(i)+"1",1,h)}).join("")+'</row>';
  runsSorted(a).forEach(function(r,k){var n=k+2;
-  x+='<row r="'+n+'">'+xStr("A"+n,2,MC[r.mi]+"호기")+xStr("B"+n,2,r.item||"-")+xStr("C"+n,2,r.recipe||"")+xStr("D"+n,2,tdot(r.start))+xStr("E"+n,2,tdot(r.end))+xNum("F"+n,4,Math.round(r.produced))+xNum("G"+n,4,Math.round(r.plan))+xStr("H"+n,2,r.plan?(r.produced/r.plan*100).toFixed(1)+"%":"")+xNum("I"+n,4,Math.round(r.stopMin||0))+xStr("J"+n,2,r.actual?"실적":"추정")+xStr("K"+n,2,r.note||"")+xStr("L"+n,2,avTxt(r))+'</row>'});
+  x+='<row r="'+n+'">'+xStr("A"+n,2,MC[r.mi]+"호기")+xStr("B"+n,2,r.item||"-")+xStr("C"+n,2,r.recipe||"")+xStr("D"+n,2,tdot(r.start))+xStr("E"+n,2,tdot(r.end))+xNum("F"+n,4,Math.round(r.produced))+xNum("G"+n,4,Math.round(r.plan))+xStr("H"+n,2,r.plan?(r.produced/r.plan*100).toFixed(1)+"%":"")+xNum("I"+n,4,Math.round(r.stopMin||0))+xStr("J"+n,2,r.actual?"실적":"추정")+xStr("K"+n,2,rcNote(r))+xStr("L"+n,2,avTxt(r))+'</row>'});
  return x+'</sheetData></worksheet>';
 }
 async function runsSave(){
@@ -3462,7 +3489,7 @@ function wrData(i,d){
  v.AM=wrCut(crew("am"),18);v.PM=wrCut(crew("pm"),18);v.NT="";
  v.ITEM=wrCut(runs.map(function(r){return(r.item||"").trim()}).filter(Boolean).join(" / "),60);
  v.RCP=runs.map(function(r){return r.recipe||""}).filter(Boolean).join(" / ");
- v.CAPA=runs.length&&runs[0].rate?fmt(runs[0].rate):"";
+ v.CAPA=runs.length?rcRates(runs[0]):"";
  v.HI=runs.some(function(r){return r.recipe==="HI"})?"V":"  ";
  v.GIFT=runs.some(function(r){return r.gtype})?"V":"  ";
  var tot=0,st=0,avw=0,avn=0;
@@ -3479,7 +3506,7 @@ function wrData(i,d){
  v.AV=avn?(avw/avn).toFixed(1):"";
  var q=0,prods=wrProds(runs);prods.slice(0,6).forEach(function(r,k){v["P"+(k+1)+"N"]=wrCut((r.item||"").trim(),24);/* 이름은 다 보이게 하고, 길면 글자 크기를 줄여 한 줄에 맞춤 */v["P"+(k+1)+"Q"]=r.qty?fmt(Math.round(r.qty))+(r.cur?" (진행 중)":""):""});
  runs.forEach(function(r){q+=+r.produced||0});v.PTOT=runs.length?fmt(Math.round(q)):"";
- v.NOTE=runs.map(function(r){return(r.note||"").trim()}).filter(Boolean).join(" / ");if(v.NOTE)v.NOTE="※ "+wrCut(v.NOTE,i===5?24:36);
+ v.NOTE=runs.map(rcNote).filter(Boolean).join(" / ");if(v.NOTE)v.NOTE="※ "+wrCut(v.NOTE,i===5?24:36);
  return{v:v,stops:stops,runs:runs,prods:prods}}
 /* 한 생산에 품목을 "/"로 여러 개 적은 경우(예: "곰곰 호두 435,000개/노브랜드 호두 95,396개") 작업일보 생산량 칸을 품목별 줄로 나눔.
    개수는 적힌 수량 순서대로 채우고, 실제 생산량과의 차이는 마지막 품목에 반영 */
@@ -3545,7 +3572,7 @@ async function wrMake(i,d){
  if([1,2,3,4,5,6].some(function(k){return man["P"+k+"Q"]})){var sq=0,ok=false;[1,2,3,4,5,6].forEach(function(k){var n=parseFloat(String(v["P"+k+"Q"]||"").split("(")[0].replace(/[^\d.]/g,""));if(n>0){sq+=n;ok=true}});if(ok)v.PTOT=fmt(Math.round(sq))}
  Object.keys(v).forEach(function(k){if(WRNUM.test(k))v[k]=wrComma(v[k])});
  /* B·C·D·F: 정지 기록 줄(정지원인 칸)을 특이사항 줄로 사용. 생산 기록의 특이사항은 비어 있는 첫 줄에 넣고 에어 퍼지 옆에는 넣지 않음 */
- if(xml.indexOf("[[T1R]]")>=0){var rn=D.runs.map(function(r){return(r.note||"").trim()}).filter(Boolean).join(" / ");
+ if(xml.indexOf("[[T1R]]")>=0){var rn=D.runs.map(rcNote).filter(Boolean).join(" / ");
   if(rn){var q=1;while(xml.indexOf("[[T"+q+"R]]")>=0&&v["T"+q+"R"])q++;if(xml.indexOf("[[T"+q+"R]]")>=0){v["T"+q+"R"]=rn;v.NOTE=""}}}
  /* 중간 C.I.P로 시작·종료를 "/"로 여러 번 적었으면 "시작~종료 / 시작~종료" 한 줄로 묶어 찍음 */
  if((String(v.CIPS||"").indexOf("/")>=0||String(v.CIPE||"").indexOf("/")>=0)&&/\[\[K_CIPS\]\][\s\S]*?\[\[K_CIPE\]\]/.test(xml)){
