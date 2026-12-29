@@ -2,6 +2,21 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="portal-build" content="20261229131133">
+<meta name="portal-build" content="20261229131103">
+<meta name="portal-build" content="20261229130519">
+<meta name="portal-build" content="20261229130346">
+<meta name="portal-build" content="20261229130306">
+<meta name="portal-build" content="20261229125503">
+<meta name="portal-build" content="20261229125437">
+<meta name="portal-build" content="20261229125311">
+<meta name="portal-build" content="20261229125245">
+<meta name="portal-build" content="20261229122935">
+<meta name="portal-build" content="20261229122853">
+<meta name="portal-build" content="20261229122739">
+<meta name="portal-build" content="20261229121825">
+<meta name="portal-build" content="20261229121203">
+<meta name="portal-build" content="20261229120407">
 <meta name="portal-build" content="20261229114600">
 <meta name="portal-build" content="20261229112500">
 <meta name="portal-build" content="20261229105913">
@@ -1122,15 +1137,164 @@ function gevSec(){
  h+=hbars(top,"var(--warn)",function(r){return r.v+"건"});
  h+='<div class="tw" style="margin-top:8px"><table><tr><th>일자</th><th>시각</th><th>호기</th><th>위치</th><th>내용</th><th>조치</th><th></th></tr>'+a.slice(0,GVSHOW).map(function(r){return'<tr><td>'+dstr(r.d)+'</td><td>'+esc(r.t||"-")+'</td><td>'+MC[r.m]+'호기</td><td>'+esc(r.l)+'</td><td>'+esc(r.p||"-")+'</td><td>'+esc(r.a||"")+'</td><td>'+(RRO?"":'<button data-gevedit="'+esc(r.id)+'">수정</button> <button data-gevdel="'+esc(r.id)+'">삭제</button>')+'</td></tr>'}).join("")+'</table></div>'+moreBtn("gv",Math.min(GVSHOW,a.length),a.length)+'</div>';
  return h}
-function gfRows(){return stopsOf(-1,PER.f,PER.t).filter(function(r){return/선물포장/.test(r.e)})}
+/* ==== 선물포장기 Unit (목록은 crew/unit_gift 문서, 정지의 Unit은 위치 칸 맨 앞에 "Unit 이름 / 자세한 위치"로 남김) ==== */
+var GUD=[["dv","Divider","디바이더, 디바인더"],["ps","Pusher","푸셔, 푸샤"],["st","2-Layer Stacker","2단 적재"],["mg","Tray Magazine","트레이 매거진, 매거진, 메거진, 트레이 공급, 트레이 석션"],["tp","Main Transport","트레이패커, traypacker, traypaker, tray packer, T/P"],["hm","Hot Melt Unit","핫멜트, hotmelt"],["ad","Attachment","아다치, 아디치, 아타치, 어태치, 어테치, attach, adachi"]].map(function(x){return{id:x[0],n:x[1],w:x[2],m:-1,o:[]}});
+var GUC=null,GUCT=0,GUE=null,GUET=0,LNU=null,GUP=null,GUPN=12,GUQ="모름";
+function guL(m){var L=GUC&&GUC.length?GUC:GUD;return m==null||m<0?L:L.filter(function(u){return u.m==null||u.m<0||u.m===m})}
+function guZ(s){return String(s||"").toUpperCase().replace(/[\s\-_.·,()]/g,"")}
+function guHd(l){return guZ(String(l||"").split(" / ")[0])}
+function guEx(l,m){var h=guHd(l);if(!h)return null;var L=guL(m);return L.filter(function(u){return guZ(u.n)===h})[0]||L.filter(function(u){return(u.o||[]).some(function(o){return guZ(o)===h})})[0]||null}
+function guWd(s,m){s=guZ(s).replace(/파[레렛]트매거진/g,"");var b=null,p=1e9,n=0;guL(m).forEach(function(u){[u.n].concat(String(u.w||"").split(","),u.o||[]).forEach(function(w){w=guZ(w);if(w.length<2)return;var i=s.indexOf(w);if(i>=0&&(i<p||i===p&&w.length>n)){b=u;p=i;n=w.length}})});return b}
+/* 정지 한 줄 → Unit. 위치 칸을 먼저 보고, 위치가 비었으면 문제점 칸을 봄. 모르면 null */
+function guOf(r){var u=guEx(r.l,r.m);if(u)return u;if(guHd(r.l)===guZ(GUQ))return null;var l=guZ(r.l).replace(/선물포장기?|설비|트러블|트레블/g,"");return guWd(l||r.p,r.m)}
+function guId(r){var u=guOf(r);return u?u.id:"?"}
+function guName(id){if(id==="?")return GUQ;var u=guL().filter(function(x){return x.id===id})[0];return u?u.n:GUQ}
+function guOk(l,m){return!!(guEx(l,m)||guHd(l)===guZ(GUQ)||guWd(l,m))}
+/* 위치 칸의 Unit만 바꾸고 뒤에 적은 자세한 위치는 그대로 둠 */
+function guPut(l,n,m){l=String(l||"").trim();if(l==="-")l="";var p=l.split(" / "),h=guEx(l,m)||guHd(l)===guZ(GUQ);if(h)p.shift();l=p.join(" / ").trim();return n?n+(l?" / "+l:""):l}
+function guHit(r){return!(LNK==="gift"&&LNU)||guId(r)===LNU}
+function guT(){return LNK==="gift"&&LNU?" · Unit "+esc(guName(LNU)):""}
+function guPanel(rows,opn){if(!$("lnun"))return;if(LNK!=="gift"||GFT.indexOf(CM)<0){LNU=null;lnPut("lnun","");return}
+ var L=guL(CM),A={},mx=0,on=opn&&opn.st&&lnOf(opn.eq)==="gift"?guId({l:opn.loc,p:opn.prob,m:CM}):null;if(LNU&&LNU!=="?"&&!L.some(function(u){return u.id===LNU}))LNU=null;
+ rows.forEach(function(r){if(lnR(r)!=="gift")return;var a=A[guId(r)]=A[guId(r)]||{n:0,m:0};a.n++;a.m+=+r.min||0});
+ var val=function(k){return A[k]?A[k][LNB]:0},txt=function(k){return LNB==="n"?fmt(val(k))+"회":lnMin(val(k))};L.forEach(function(u){mx=Math.max(mx,val(u.id))});
+ lnPut("lnun",'<div class="lnd"><div class="lnbar" style="align-items:center"><h3 style="margin:0">선물포장기 Unit · '+lnLab()+'</h3>'+(RRO?'':'<button type="button" data-gu="edit">Unit 나누기 · 수정</button>')+'</div><div class="lnl nolc" style="margin-top:10px">'
+ +L.map(function(u){var k=u.id,S=LNART.S;return'<button type="button" data-gu="u|'+esc(k)+'" aria-pressed="'+(LNU===k)+'" class="'+(on===k?"stop":val(k)&&val(k)===mx?"top":"")+'"><svg viewBox="0 -26 240 238" aria-hidden="true"><path class="l_c" d="M0 208H240"/>'+(S["u_"+k]||S.u_et)+'</svg><b>'+esc(u.n)+'</b><small>'+(on===k?"정지 중":txt(k))+'</small></button>'}).join("")
+ +'</div><div class="lnbar" style="margin-top:10px;justify-content:flex-start;align-items:center"><button type="button" data-gu="u|?" aria-pressed="'+(LNU==="?")+'">Unit '+GUQ+' '+(on==="?"?"정지 중":txt("?"))+'</button><span class="note">'+(mx?"빨간 숫자는 가장 많이 멈춘 Unit입니다. ":"")+'Unit을 누르면 그 Unit의 정지만 보이고, 기록할 때 위치에 들어갑니다.</span></div></div>')}
+/* 위치 칸 아래 Unit 버튼 */
+function guChip(id,cls,eq,m){var el=$(id);if(!el)return;var bar=el.closest(".bar")||el.closest("label"),b=bar.nextElementSibling;if(!b||!b.classList.contains("guc")){b=document.createElement("div");b.className="guc";bar.parentNode.insertBefore(b,bar.nextSibling)}
+ var on=GFT.indexOf(m)>=0&&lnOf(eq,m)==="gift",u=on&&(guEx(el.value,m)||guWd(el.value,m)),q=on&&guHd(el.value)===guZ(GUQ);
+ var h=on?'<span class="note">어느 Unit인가요? (모르면 비워 두세요. 선물포장기 작업자가 적습니다)</span>'+guL(m).map(function(x){return'<button type="button" data-guc="'+id+'|'+m+'" data-n="'+esc(x.n)+'" aria-pressed="'+(!!u&&u.id===x.id)+'">'+esc(x.n)+'</button>'}).join("")+'<button type="button" data-guc="'+id+'|'+m+'" data-n="'+GUQ+'" aria-pressed="'+!!q+'">'+GUQ+'</button>':"";
+ if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}}
+var GUM=-1;
+function guChips(){if(CM>=0){guChip("lnloc","",LNK==="gift"?"선물포장기":"",CM);guChip("sxl","",gv("sxq"),CM);guChip("ll","",gv("lq"),CM)}var d=$("emod");if(d&&$("ef4")&&/^정지 기록 수정/.test((d.querySelector(".box")||d).getAttribute("aria-label")||""))guChip("ef4","",gv("ef3"),GUM)}
+document.addEventListener("input",function(e){var i=e.target&&e.target.id;if(i&&/^(lnloc|sxl|sxq|ll|lq|ef3|ef4)$/.test(i))setTimeout(guChips,0)});
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-guc]");if(!b)return;var p=b.getAttribute("data-guc").split("|"),el=$(p[0]);if(!el)return;var n=b.getAttribute("data-n"),off=b.getAttribute("aria-pressed")==="true"&&(guEx(el.value,+p[1])||guHd(el.value)===guZ(GUQ));el.value=guPut(el.value,off?"":n,+p[1]);el.dispatchEvent(new Event("change",{bubbles:true}));guChips();var z=[].slice.call(document.querySelectorAll('[data-guc="'+b.getAttribute("data-guc")+'"]')).filter(function(x){return x.getAttribute("data-n")===n})[0];if(z)z.focus({preventScroll:true})});
+/* 관리 화면: Unit별 순위 */
+function guTab(a){var g=a.filter(function(r){return gfPart(r)==="gift"});if(!g.length)return"";var m={},kn=0;g.forEach(function(r){var k=guId(r),o=m[k]=m[k]||{n:0,min:0,a:0,b:0,c:{}};if(k!=="?")kn++;o.n++;o.min+=r.min;if(r.m===0)o.a++;if(r.m===1)o.b++;if(!gfUnk(r.p)){var p=r.p.trim();o.c[p]=(o.c[p]||0)+1}});
+ var ks=Object.keys(m).filter(function(k){return k!=="?"}).sort(function(p,q){return m[q].n-m[p].n||m[q].min-m[p].min}),un=g.length-kn,lg=ks.slice().sort(function(p,q){return m[q].min-m[p].min})[0];if(m["?"])ks.push("?");if(GUP&&!m[GUP])GUP=null;
+ var h='<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><b>선물포장기 Unit별 정지</b>'+(RRO?'':'<button type="button" data-gu="edit">Unit 나누기 · 수정</button>')+'</div>'
+ +(kn?'<div style="margin-bottom:6px">가장 자주 멈춘 Unit은 <b style="color:var(--bad)">'+esc(guName(ks[0]))+'</b> ('+m[ks[0]].n+'회), 가장 오래 멈춘 Unit은 <b style="color:var(--bad)">'+esc(guName(lg))+'</b> ('+fmt(m[lg].min)+'분)입니다.</div>':'')
+ +(un?'<div class="note" style="margin-bottom:6px">'+g.length+'건 중 '+un+'건은 어느 Unit인지 적혀 있지 않습니다.'+(un*2>=g.length?' 절반 이상이라 순위는 참고만 하세요.':'')+'</div>':'')
+ +'<div class="tw"><table><tr><th>Unit</th><th class="n">횟수</th><th class="n">A호기</th><th class="n">B호기</th><th class="n">총 정지(분)</th><th class="n">1회 평균(분)</th><th>가장 많이 적힌 원인</th></tr>'+ks.map(function(k){var o=m[k],c=Object.keys(o.c).sort(function(p,q){return o.c[q]-o.c[p]})[0];return'<tr><td><button type="button" data-gu="row|'+esc(k)+'" aria-expanded="'+(GUP===k)+'" style="white-space:nowrap">'+(k==="?"?"Unit ":"")+esc(guName(k))+(GUP===k?" ▲":" ▼")+'</button></td><td class="n">'+o.n+'</td><td class="n">'+o.a+'</td><td class="n">'+o.b+'</td><td class="n">'+fmt(o.min)+'</td><td class="n">'+(o.min/o.n).toFixed(1)+'</td><td>'+(c?esc(c)+' ('+o.c[c]+'건)':'<span class="note">원인이 적힌 기록 없음</span>')+'</td></tr>'}).join("")+'</table></div>';
+ if(GUP){var z=g.filter(function(r){return guId(r)===GUP}).sort(function(p,q){return q.d-p.d||(q.t>p.t?1:-1)});h+='<div class="lnd"><b>'+(GUP==="?"?"Unit ":"")+esc(guName(GUP))+' 정지 기록</b>'+(GUP==="?"&&!RRO?' <span class="note">[Unit 고르기]를 누르면 나중에라도 채울 수 있습니다.</span>':'')+'<div class="tw" style="margin-top:6px"><table><tr><th>일자</th><th>시작</th><th>호기</th><th class="n">분</th><th>위치</th><th>문제점</th><th>조치</th><th></th></tr>'+z.slice(0,GUPN).map(function(r){return'<tr><td>'+dstr(r.d)+'</td><td>'+esc(r.t||"-")+'</td><td>'+MC[r.m]+'</td><td class="n">'+r.min+'</td><td>'+esc(r.l)+'</td><td>'+esc(r.p)+'</td><td>'+esc(r.a)+'</td><td>'+(r.pid&&!RRO?'<button data-sedit="'+esc(r.pid)+'">'+(GUP==="?"?"Unit 고르기":"수정")+'</button>':'')+'</td></tr>'}).join("")+'</table></div>'+(z.length>GUPN?'<button type="button" data-gu="more" style="margin-top:6px">더 보기 ('+(z.length-GUPN)+'건)</button>':'')+'</div>'}
+ return h+'</div>'}
+function guRe(){var gc=$("giftcard");if(gc)gc.innerHTML=giftBody()}
+/* Unit 나누기 · 수정 창 */
+function guSync(){if(!GUE||!$("guev"))return;GUE.forEach(function(u,i){u.n=gv("gun"+i);u.w=gv("guw"+i);u.m=+gv("gum"+i)})}
+function guRows(){var e=$("guev");if(!e)return;e.innerHTML=GUE.map(function(u,i){return'<div class="guer"><span class="guo"><button type="button" data-gu="mv|'+i+'|-1" aria-label="'+(i+1)+'번째 Unit 위로"'+(i?"":" disabled")+'>▲</button><button type="button" data-gu="mv|'+i+'|1" aria-label="'+(i+1)+'번째 Unit 아래로"'+(i<GUE.length-1?"":" disabled")+'>▼</button></span><label>Unit 이름<input id="gun'+i+'" maxlength="24" value="'+esc(u.n)+'"></label><label>같이 찾을 말 (쉼표로 구분)<input id="guw'+i+'" maxlength="120" value="'+esc(u.w||"")+'"></label><label>호기<select id="gum'+i+'">'+[[-1,"A·B 둘 다"],[0,"A호기만"],[1,"B호기만"]].map(function(o){return'<option value="'+o[0]+'"'+((u.m==null?-1:u.m)===o[0]?" selected":"")+'>'+o[1]+'</option>'}).join("")+'</select></label><button type="button" data-gu="del|'+i+'" aria-label="'+(i+1)+'번째 Unit 지우기">지우기</button></div>'}).join("")}
+function guOpen(){if(RRO)return;if(!RDB||RLOAD){alert("저장소에 연결 중입니다. 잠시 뒤 다시 누르세요.");return}var old=$("emod");if(old)old.remove();GUE=JSON.parse(JSON.stringify(guL()));GUET=GUCT;var d=document.createElement("div");d.className="emod";d.id="emod";
+ d.innerHTML='<div class="box" role="dialog" aria-modal="true" aria-label="선물포장기 Unit 나누기" style="width:min(820px,100%)"><h3>선물포장기 Unit 나누기 · 수정</h3><div class="note" style="margin-bottom:10px">이름을 바꿔도 지난 기록은 새 이름으로 이어집니다. 「같이 찾을 말」이 위치 칸에 있으면 그 Unit으로 셉니다. 위치가 비어 있으면 문제점 칸에서 찾습니다.</div><div id="guev"></div><div class="bar" style="margin:4px 0 0"><button type="button" data-gu="add">＋ Unit 추가</button><button type="button" data-gu="def">처음 초안으로</button></div><div id="guem" class="note" style="min-height:1.4em;margin-top:8px" aria-live="polite"></div><div class="eb"><button type="button" data-gu="can">취소</button><button type="button" class="pri" data-gu="save">저장</button></div></div>';document.body.appendChild(d);guRows();var f=$("gun0");if(f)f.focus()}
+async function guSave(b){guSync();var say=function(t){$("guem").textContent=t},i,s={},L=[],B={};if(!GUE.length)return say("Unit을 하나 이상 남겨 주세요.");
+ for(i=0;i<GUE.length;i++){var u=GUE[i],z=guZ(u.n);if(!z)return say((i+1)+"번째 Unit 이름을 적어 주세요.");if(z===guZ(GUQ)||u.n.indexOf("/")>=0)return say("「"+u.n+"」은(는) 이름으로 쓸 수 없습니다. '/'와 '모름'은 빼 주세요.");
+  for(var j in s)if(s[j].z===z&&(s[j].m<0||u.m<0||s[j].m===u.m))return say("「"+u.n+"」이(가) 두 번 있습니다.");s[i]={z:z,m:u.m}}
+ if(GUET!==GUCT)return say("다른 기기에서 방금 Unit을 바꿨습니다. [취소]를 누르고 다시 열어 주세요.");
+ guL().forEach(function(u){B[u.id]=u});GUE.forEach(function(u){var p=B[u.id],o=(p&&p.o||[]).slice();if(p&&guZ(p.n)!==guZ(u.n)&&o.indexOf(p.n)<0)o.push(p.n);L.push({id:u.id,n:u.n,w:u.w,m:u.m,o:o.filter(function(x){return guZ(x)!==guZ(u.n)})})});
+ b.disabled=true;try{var t=Date.now();await RDB.doc("crew/unit_gift").set({kind:"unit",note:"선물포장기 Unit",list:L,ts:t});GUC=L;GUCT=t;GUE=null;$("emod").remove();guRe();try{lnPaint()}catch(e){}guChips()}catch(e){b.disabled=false;say("저장하지 못했습니다. 인터넷 연결과 쓰기 권한을 확인하세요.")}}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-gu]");if(!b)return;var p=b.getAttribute("data-gu").split("|"),k=p[0],i=+p[1];
+ if(k==="u"){LNU=LNU===p[1]?null:p[1];LNSH=8;lnPaint();var e=$("lnloc");if(e&&(LNU!=="?"||guEx(e.value,CM)))e.value=guPut(e.value,LNU&&LNU!=="?"?guName(LNU):"",CM);guChips();var n=[].slice.call(document.querySelectorAll('#lnun [data-gu]')).filter(function(x){return x.getAttribute("data-gu")===p.join("|")})[0];if(n)n.focus({preventScroll:true});return}
+ if(k==="row"||k==="more"){if(k==="row"){GUP=GUP===p[1]?null:p[1];GUPN=12}else GUPN+=30;guRe();return}
+ if(k==="edit"){guOpen();return}
+ if(k==="can"){GUE=null;$("emod").remove();return}
+ if(k==="save"){guSave(b);return}
+ if(!GUE)return;guSync();
+ if(k==="add"){if(GUE.length>=20){$("guem").textContent="Unit은 20개까지 만들 수 있습니다.";return}GUE.push({id:"u"+Date.now().toString(36),n:"",w:"",m:-1,o:[]});guRows();$("gun"+(GUE.length-1)).focus();return}
+ if(k==="mv"){var j=i+ +p[2];if(j<0||j>=GUE.length)return;var x=GUE[i];GUE[i]=GUE[j];GUE[j]=x;guRows();return}
+ if(k==="def"){if(!confirm("Unit을 처음 초안 7개로 되돌릴까요? [저장]을 눌러야 바뀝니다."))return;GUE=JSON.parse(JSON.stringify(GUD));guRows();return}
+ if(k==="del"){var id=GUE[i].id,c=stopsOf(-1,0,99999999).filter(function(r){return GFT.indexOf(r.m)>=0&&gfPart(r)==="gift"&&guId(r)===id}).length;if(c&&!confirm("「"+GUE[i].n+"」 Unit을 목록에서 지울까요?\n정지 기록 "+c+"건은 지워지지 않고, 다른 Unit에 맞는 말이 없으면 「모름」으로 셉니다."))return;GUE.splice(i,1);guRows()}});
+(function(){var s=document.createElement("style");s.textContent='.guc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.guc:not(:empty){margin:8px 0 10px}.guc button{padding:6px 12px;font-size:13px}.guc button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.guer{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.6fr) 110px auto;gap:8px;align-items:end;padding:8px 0;border-top:1px solid var(--line)}.emod .guer label{margin:0;min-width:0}.guo{display:flex;gap:4px}.guo button{padding:8px 10px}.guo button:disabled{opacity:.35}@media(max-width:640px){.guer{grid-template-columns:1fr 1fr}.guer label:nth-of-type(1),.guer label:nth-of-type(2){grid-column:1/-1}.guo{order:4}.guer>button{order:5}.guer label:nth-of-type(3){order:3;grid-column:1/-1}}';document.head.appendChild(s)})();
+/* ==== 선물포장기 원인 입력: 시간은 1층(정지 시작·종료), Unit과 원인은 선물포장기 작업자. 정지 중에 적은 것은 crew/gc_A·gc_B 에 두었다가 정지 기록이 저장될 때 합침 ==== */
+var GCM={},GCF={},GCN=7,GCS=20,GCO=null,GCX={},GCP=null,GCD=null,GCB=false,GCT={},GCQ="원인 모름";
+function gcDev(){if(GCD===null){try{GCD=localStorage.getItem("gcdev")||""}catch(e){GCD=""}}return GCD}
+function gcGen(p){return!/모름/.test(p||"")&&(gfUnk(p)||/^(선물포장기?|설비|기계)?(트러블|트레블|정지|이상|문제|고장)?$/.test(guZ(p)))}
+function gcRow(i,o,st){return{m:i,e:o.eq||"",l:o.loc||"",p:o.prob||"",sMs:st}}
+function gcEqs(){return["gift","ld","film","print2","lab","spi","dn"].map(function(k){return LNC[0].all.filter(function(x){return x[0]===k})[0]})}
+/* 정지 중인 것이 선물라인 정지인지. 설비를 아직 안 골랐으면 선물포장 생산 중일 때만 */
+function gcOn(i){var o=OPENMAP[MC[i]];if(!o||!o.st||GFT.indexOf(i)<0)return null;var r=gcRow(i,o,o.st);return gfPart(r)||(!o.eq||o.eq==="-")&&gfType(r)!=="미기록"?o:null}
+function gcG(i,st){var g=GCM[MC[i]];return g&&g.st===st?g:null}
+function gcJoin(a){return a.filter(Boolean).join(" · ")}
+/* 1층이 적은 것 + 선물포장기 작업자가 적은 것. 원인은 선물포장기 쪽이 우선이고, 1층이 따로 적은 내용은 조치 칸에 남김 */
+function gcMerge(i,st,f){var g=gcG(i,st);if(!g)return f;var o=Object.assign({},f),lo=String(f.loc||"").trim(),pr=String(f.prob||"").trim(),me=[];if(lo==="-")lo="";
+ if(lo&&lo!==g.loc&&!guEx(lo,i)&&guHd(lo)!==guZ(GUQ))me.push(lo);if(!gcGen(pr)&&pr!==g.prob)me.push(pr);
+ o.eq=(g.eq||f.eq||"선물포장기").slice(0,40);o.loc=(g.loc||"").slice(0,80);o.prob=(g.prob||pr).slice(0,160);var ac=String(f.act||"").trim();o.act=gcJoin([g.act,ac&&ac!==g.act?ac:"",me.length?"1층 메모: "+me.join(", "):""]).slice(0,160);return o}
+function gcOp(i,o){return o&&o.st&&gcG(i,o.st)?gcMerge(i,o.st,o):o}
+function gcNeed(x){if(GFT.indexOf(x.mi)<0)return false;var r=gcRow(x.mi,x,x.sMs),k=gfPart(r);if(!k)return false;if(k==="gift"&&!guOf(r)&&guHd(x.loc)!==guZ(GUQ))return true;return gcGen(x.prob)}
+function gcLast(n){var t=new Date();t.setHours(0,0,0,0);var a=t.getTime()-(n-1)*864e5;return SLOGALL.filter(function(x){return x.sMs>=a&&GFT.indexOf(x.mi)>=0&&gfPart(gcRow(x.mi,x,x.sMs))}).sort(function(p,q){return q.sMs-p.sMs})}
+function gcBar(){if(!SLOGALL.length)return"";var n=gcLast(7).filter(gcNeed).length;return n?'<div class="gcbar"><span>최근 7일 선물라인 정지 중 <b>'+n+'건</b>은 Unit이나 원인이 비어 있습니다.</span><a class="gcgo" href="#gift">원인 적기</a></div>':""}
+/* 한 정지: 아직 정지 중이면 open, 끝났으면 저장된 기록 */
+function gcGet(i,st){var o=OPENMAP[MC[i]];if(o&&o.st===st)return{open:true,mi:i,st:st,x:gcOp(i,o)};var x=SLOGALL.filter(function(z){return z.mi===i&&z.sMs===st})[0];return x?{open:false,mi:i,st:st,x:x}:null}
+function gcF(t){var k=t.mi+"|"+t.st,F=GCF[k];if(F)return F;var x=t.x,r=gcRow(t.mi,x,t.st),pk=gfPart(r)||"gift",e=gcEqs().filter(function(z){return z[0]===pk})[0]||gcEqs()[0],u=guEx(x.loc,t.mi),q=guHd(x.loc)===guZ(GUQ),w=u||pk!=="gift"?null:guOf(r),d=u||q?String(x.loc).split(" / ").slice(1).join(" / "):x.loc==="-"?"":x.loc||"";
+ return GCF[k]={eq:e[2],k:pk,u:q?"?":u?u.id:w?w.id:"",d:d,p:gcGen(x.prob)?"":x.prob,a:x.act||"",m:""}}
+var GCDEF=["팩 걸림","팩 터짐","제품 진입 불량","성형 불량","센서 이상","서보 알람","위치 조정"];
+function gcCau(t,F){var o={},n={},a=num(dkey(Date.now()-365*864e5));stopsOf(-1,a,num(dkey(Date.now()))).forEach(function(r){if(GFT.indexOf(r.m)<0||gfPart(r)!==F.k||(F.k==="gift"&&F.u&&F.u!=="?"&&guId(r)!==F.u))return;var p=String(r.p||"").trim().replace(/\s+/g," ");if(gcGen(p)||/모름/.test(p)||p.length>16)return;var z=guZ(p);o[z]=(o[z]||0)+1;n[z]=n[z]||p});
+ var L=Object.keys(o).filter(function(z){return o[z]>1}).sort(function(p,q){return o[q]-o[p]}).slice(0,6).map(function(z){return n[z]});GCDEF.forEach(function(p){if(L.length<8&&!L.some(function(y){return guZ(y)===guZ(p)}))L.push(p)});return L}
+function gcForm(t,pop){var F=gcF(t),K=t.mi+"|"+t.st,b=function(k,v,l,on){return'<button type="button" data-gc="'+k+'|'+K+'" data-v="'+esc(v)+'" aria-pressed="'+!!on+'">'+esc(l)+'</button>'};
+ return'<div class="gcf" data-k="'+K+'"><div class="gcl"><b>어디가 멈췄나요?</b><div class="guc">'+gcEqs().map(function(e){return b("eq",e[0],e[1],F.k===e[0])}).join("")+'</div></div>'
+ +(F.k==="gift"?'<div class="gcl"><b>어느 Unit인가요?</b><div class="guc">'+guL(t.mi).map(function(u){return b("u",u.id,u.n,F.u===u.id)}).join("")+b("u","?",GUQ,F.u==="?")+'</div></div>':'')
+ +'<div class="gcl"><b>왜 멈췄나요?</b><div class="guc">'+gcCau(t,F).map(function(p){return b("p",p,p,F.p===p)}).join("")+b("p",GCQ,"모름",F.p===GCQ)+'</div><input class="gci" data-gi="p" maxlength="160" placeholder="버튼에 없으면 직접 적으세요" aria-label="원인"></div>'
+ +'<div class="gc2"><label>자세한 위치 (선택)<input class="gci" data-gi="d" maxlength="50"></label><label>조치 (선택)<input class="gci" data-gi="a" maxlength="100"></label></div>'
+ +'<div class="gce"><button type="button" class="pri" data-gc="save|'+K+'">원인 저장</button>'+(pop?'<button type="button" data-gc="later|'+K+'">나중에 적기</button>':'')+'<span class="note" aria-live="polite">'+esc(F.m)+'</span></div></div>'}
+function gcHead(t){var x=t.x,n=t.open?Math.max(0,Math.floor((Date.now()-t.st)/60000)):x.min;return'<div class="gch'+(t.open?" on":"")+'"><b>'+MC[t.mi]+'호기 '+(t.open?'정지 중':'정지')+'</b><span>'+(t.open?hm(t.st)+'부터':dkey(t.st).slice(5).replace("-","/")+' '+hm(t.st)+' ~ '+hm(x.eMs))+' · <i data-gct="'+(t.open?t.st:"")+'">'+n+'분'+(t.open?"째":"")+'</i></span></div>'}
+/* 다시 그려도 입력 중인 글자와 커서가 남게 */
+function gcFill(box){[].slice.call(box.querySelectorAll(".gcf")).forEach(function(f){var F=GCF[f.getAttribute("data-k")];if(F)[].slice.call(f.querySelectorAll(".gci")).forEach(function(e){var v=F[e.getAttribute("data-gi")]||"";if(e.value!==v)e.value=v})})}
+function gcSet(box,h){if(!box)return;var z=h.replace(/<i data-gct="(\d+)">[^<]*<\/i>/g,'<i data-gct="$1"></i>');if(box._h===z){[].slice.call(box.querySelectorAll("[data-gct]")).forEach(function(e){var s=+e.getAttribute("data-gct");if(s)e.textContent=Math.max(0,Math.floor((Date.now()-s)/60000))+"분째"});return}
+ var a=document.activeElement,s=null;if(a&&box.contains(a)){var f=a.closest(".gcf");s={k:f&&f.getAttribute("data-k"),i:a.getAttribute("data-gi"),g:a.getAttribute("data-gc"),v:a.getAttribute("data-v"),p:a.selectionStart}}
+ box._h=z;box.innerHTML=h;gcFill(box);if(s){var n=null;if(s.i)n=[].slice.call(box.querySelectorAll('.gcf[data-k="'+s.k+'"] .gci')).filter(function(e){return e.getAttribute("data-gi")===s.i})[0];else if(s.g)n=[].slice.call(box.querySelectorAll("[data-gc]")).filter(function(e){return e.getAttribute("data-gc")===s.g&&e.getAttribute("data-v")===s.v})[0];if(n){n.focus({preventScroll:true});try{if(s.i)n.setSelectionRange(s.p,s.p)}catch(e){}}}}
+function gcPage(){return'<div class="card"><h2>선물포장기 원인 입력</h2><div class="note"><b>시간은 1층에서</b> 적습니다. 여기서는 어디가 왜 멈췄는지만 고르세요.</div><div id="gcdev"></div></div><div id="gclive"></div><div class="card" style="margin-top:12px" id="gclist"></div>'}
+function gcLiveHtml(){var h="";GFT.forEach(function(i){var o=gcOn(i);if(!o)return;var t=gcGet(i,o.st),g=gcG(i,o.st),K=i+"|"+o.st,ed=!g||GCO===K;h+='<div class="card gccard">'+gcHead(t)+(g?'<div class="gcok"><b>원인을 저장했습니다.</b> '+esc(gcJoin([g.eq,g.loc,g.prob,g.act]))+(ed||RRO?'':' <button type="button" data-gc="open|'+K+'">고치기</button>')+'</div>':'')+(RRO?'':ed?gcForm(t):'')+'</div>'});
+ return h||'<div class="card gccard"><b>지금 멈춘 선물라인이 없습니다.</b><div class="note">1층에서 정지를 적으면 아래 목록에 나옵니다.</div></div>'}
+function gcListHtml(){var A=gcLast(GCN),L=A.filter(gcNeed),b=function(n,t){return'<button type="button" data-gc="days|'+n+'" aria-pressed="'+(GCN===n)+'">'+t+'</button>'};
+ return'<div class="gct"><h2 style="margin:0">원인 안 적은 정지 '+L.length+'건</h2><div class="guc" style="margin:0">'+b(1,"오늘")+b(7,"최근 7일")+b(30,"최근 30일")+'</div></div><div class="note">선물라인 정지 '+A.length+'건 중 '+(A.length-L.length)+'건은 Unit과 원인이 적혀 있습니다.</div>'
+ +(!A.length?'<div class="empty">이 기간에 선물라인 정지 기록이 없습니다.</div>':L.length?L.slice(0,GCS).map(function(x){var K=x.mi+"|"+x.sMs,t={open:false,mi:x.mi,st:x.sMs,x:x},on=GCO===K;return'<div class="gcr">'+gcHead(t)+'<div class="gcm"><span>'+esc(gcJoin([x.eq,x.loc==="-"?"":x.loc,x.prob])||"설비 미입력")+'</span>'+(RRO?'':'<button type="button" data-gc="open|'+K+'" aria-expanded="'+on+'">'+(on?"닫기":"원인 적기")+'</button>')+'</div>'+(on&&!RRO?gcForm(t):'')+'</div>'}).join("")+(L.length>GCS?'<button type="button" data-gc="more" style="margin-top:8px">더 보기 ('+(L.length-GCS)+'건)</button>':''):'<div class="empty">모두 적었습니다.</div>')}
+function gcDevHtml(){var d=gcDev();return RRO?'':'<div class="gcl" style="margin-top:12px"><b>이 기기에서 정지 알림창 받기</b><div class="guc">'+GFT.map(function(i){return'<button type="button" data-gc="dev|'+i+'" aria-pressed="'+(d.indexOf(String(i))>=0)+'">'+MC[i]+'호기 '+(d.indexOf(String(i))>=0?"알림 켜짐":"알림 꺼짐")+'</button>'}).join("")+'</div><div class="note">선물포장기 작업자가 보는 기기에서 한 번만 켜 두세요. 켜 두면 다른 메뉴를 보고 있어도 알림창이 뜹니다.</div></div>'}
+/* 다시 돌린 뒤에 적은 정지: 최근 6시간 안의 것만 알림창으로. 「나중에」 누른 것은 이 기기에서 다시 띄우지 않음 */
+function gcSkip(k){try{var a=JSON.parse(localStorage.getItem("gcx")||"[]");if(k){k.forEach(function(x){if(a.indexOf(x)<0)a.push(x)});localStorage.setItem("gcx",JSON.stringify(a.slice(-200)))}return a}catch(e){return[]}}
+function gcWait(){var d=gcDev(),s=gcSkip(),t=Date.now();return SLOGALL.filter(function(x){return d.indexOf(String(x.mi))>=0&&x.eMs>t-6*36e5&&!GCX[x.mi+"|"+x.sMs]&&s.indexOf(x.mi+"|"+x.sMs)<0&&gcNeed(x)}).sort(function(p,q){return p.sMs-q.sMs})}
+function gcPop(){var e=$("gcpop"),here=location.hash==="#gift",d=gcDev();
+ if(RRO||here){if(e)e.remove();GCP=null;return}
+ if(GCP){var t0=gcGet(GCP.mi,GCP.st);if(!t0||(t0.open?gcG(GCP.mi,GCP.st):!gcNeed(t0.x)))GCP=null}
+ if(!GCP)GFT.forEach(function(i){if(GCP||d.indexOf(String(i))<0)return;var o=gcOn(i);if(o&&!gcG(i,o.st)&&GCX[i+"|"+o.st]!==1)GCP={mi:i,st:o.st}});var W=gcWait();if(!GCP&&W.length)GCP={mi:W[0].mi,st:W[0].sMs};
+ if(!GCP){if(e)e.remove();return}
+ if(!e){if($("emod"))return;e=document.createElement("div");e.id="gcpop";e.className="emod";e.innerHTML='<div class="box" role="dialog" aria-modal="true" aria-label="선물라인 정지 원인 입력" style="width:min(680px,100%)"></div>';document.body.appendChild(e)}
+ var t=gcGet(GCP.mi,GCP.st);gcSet(e.firstChild,gcHead(t)+'<div class="note" style="margin:8px 0">'+(t.open?'1층에서 정지를 시작했습니다. 원인을 골라 주세요. 시간은 적지 않아도 됩니다.':'1층에서 정지 시간을 적었습니다. 원인만 골라 주세요.'+(W.length>1?' <b>남은 정지 '+W.length+'건</b>':''))+'</div>'+gcForm(t,true))}
+/* 1층 카드에 보이는 안내 */
+function gcNote(){var e=$("gcn");if(!e)return;var o=CM>=0?gcOn(CM):null,h="";if(o){var g=gcG(CM,o.st);h=g?'<div class="gcok"><b>선물포장기 작업자가 적은 원인</b> '+esc(gcJoin([g.eq,g.loc,g.prob,g.act]))+'</div>':'<div class="gcwait">선물포장기 작업자가 원인을 적을 수 있습니다. 1층에서는 다시 돌면 <b>정지 종료</b>만 누르세요.</div>'}if(e._h!==h){e._h=h;e.innerHTML=h}}
+function gcLive(){gcNote();gcSet($("gcdev"),$("gcdev")?gcDevHtml():"");gcSet($("gclive"),$("gclive")?gcLiveHtml():"");gcSet($("gclist"),$("gclist")?gcListHtml():"");gcPop()}
+async function gcFix(i,st){var g=gcG(i,st),x=SLOGALL.filter(function(z){return z.mi===i&&z.sMs===st})[0];if(!g||!x||!gcNeed(x)||RRO)return;var n=Object.assign({},x,gcMerge(i,st,x));delete n._id;if(!n.loc)n.loc="-";try{await RDB.doc("stops_log/"+x._id).set(n)}catch(e){}}
+async function gcSave(i,st){var K=i+"|"+st,F=GCF[K],t=gcGet(i,st),say=function(m){if(F)F.m=m;gcLive()};if(!F||RRO||!RDB||GCB)return;if(!t)return say("정지 기록을 찾지 못했습니다. 잠시 뒤 다시 눌러 주세요.");
+ if(F.k==="gift"&&!F.u)return say("어느 Unit인지 골라 주세요. 모르면 [모름]을 누르세요.");if(!F.p.trim())return say("왜 멈췄는지 골라 주세요. 모르면 [모름]을 누르세요.");
+ var u=F.k==="gift"?guName(F.u):"",g={eq:F.eq,loc:(u&&F.d.trim()?u+" / "+F.d.trim():u||F.d.trim()).slice(0,80),prob:F.p.trim().slice(0,160),act:F.a.trim().slice(0,160)};
+ GCB=true;try{
+  if(t.open){var o=Object.assign({kind:"gc",mi:i,st:st,ts:Date.now()},g);await RDB.doc("crew/gc_"+MC[i]).set(o);GCM[MC[i]]=o;setTimeout(function(){gcFix(i,st)},5000)}
+  else{var n=Object.assign({},t.x,g);delete n._id;if(!n.loc)n.loc="-";await RDB.doc("stops_log/"+t.x._id).set(n)}
+  delete GCF[K];if(GCO===K)GCO=null;if(GCP&&GCP.mi===i&&GCP.st===st)GCP=null;GCB=false;gcLive()
+ }catch(e){GCB=false;say("저장하지 못했습니다. 인터넷 연결과 쓰기 권한을 확인하세요.")}}
+document.addEventListener("input",function(e){var b=e.target,k=b&&b.getAttribute&&b.getAttribute("data-gi"),f=k&&b.closest(".gcf"),F=f&&GCF[f.getAttribute("data-k")];if(F)F[k]=b.value});
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-gc]");if(!b)return;var p=b.getAttribute("data-gc").split("|"),k=p[0],K=p[1]+"|"+p[2],F=GCF[K],v=b.getAttribute("data-v");
+ if(k==="days"){GCN=+p[1];GCS=20;gcLive();return}if(k==="more"){GCS+=30;gcLive();return}
+ if(k==="dev"){var d=gcDev();GCD=d.indexOf(p[1])>=0?d.replace(p[1],""):d+p[1];try{localStorage.setItem("gcdev",GCD)}catch(e){}gcLive();return}
+ if(k==="open"){GCO=GCO===K?null:K;gcLive();return}
+ if(k==="later"){var L=gcWait().map(function(x){return x.mi+"|"+x.sMs});if(L.indexOf(K)<0)L.push(K);L.forEach(function(z){GCX[z]=1});gcSkip(L);GCP=null;gcLive();return}
+ if(k==="save"){gcSave(+p[1],+p[2]);return}
+ if(!F)return;F.m="";if(k==="eq"){var e=gcEqs().filter(function(z){return z[0]===v})[0];F.k=v;F.eq=e[2]}else if(k==="u")F.u=F.u===v?"":v;else if(k==="p")F.p=F.p===v?"":v;gcLive();var bx=b.closest("#gcpop")||$("main");if(bx)gcFill(bx)});
+window.addEventListener("hashchange",function(){setTimeout(gcLive,0)});
+(function(){var s=document.createElement("style");s.textContent='.gch{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.gch b{font-size:16px}.gch i{font-style:normal}.gch.on b{font-size:22px;color:var(--bad)}.gch.on span{font-size:16px;font-weight:600}.gccard{margin-top:12px}.gccard:has(.gch.on){border:2px solid var(--bad)}.gcl{margin-top:12px}.gcl>b{display:block;font-size:14px}.gcl .guc{margin:6px 0 0}.gcf .guc button{padding:9px 14px;font-size:14px}.gcf .gcl .gci{width:100%;max-width:520px;box-sizing:border-box;margin-top:8px}.gc2{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.gc2 label{display:grid;gap:3px;font-size:12px;color:var(--mute);flex:1 1 200px;max-width:300px;margin:0}.gce{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:14px}.gce .pri{padding:11px 24px;font-size:15px}.gce .note{color:var(--bad);font-weight:600}.gcr{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}.gcm{display:flex;gap:10px;justify-content:space-between;align-items:center}.gcm button{flex:none}.gct{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:6px}.gcok{margin-top:10px;padding:9px 12px;border-radius:8px;background:color-mix(in srgb,var(--good) 12%,transparent)}.gcwait{margin-top:10px;padding:9px 12px;border-radius:8px;background:var(--soft)}.gcbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px;padding:9px 12px;border-radius:8px;background:color-mix(in srgb,var(--warn) 12%,transparent)}.gcgo{font-weight:700}';document.head.appendChild(s)})();
+/* 선물포장 라인의 어느 설비 정지인지 (선물포장 라인이 아니면 null). 일반 포장과 같이 쓰는 설비(A호기 FilmLine·박스 날짜인쇄기)는 선물포장 타입으로 생산하던 때만 */
+function gfPart(r){var nm=/선물포장/.test(r.e);if(GFT.indexOf(r.m)<0)return nm?"gift":null;var C=LNC[r.m],k=lnR(r,r.m);if(nm)return["gift","ld","film","dn"].indexOf(k)>=0?k:"gift";if(!k)return null;
+ if(k==="gift")return k;var o=lnOnly(C,k);if(o)return o[0]==="g"?k:null;return(k==="film"||k==="print2")&&gfType(r)!=="미기록"?k:null}
+function gfNm(k){return(LNC[0].all.filter(function(x){return x[0]===k})[0]||["","선물포장기"])[1]}
+function gfRows(){return stopsOf(-1,PER.f,PER.t).filter(function(r){return!!gfPart(r)})}
+function gfParts(a){var m={};a.forEach(function(r){var k=gfPart(r),o=m[k]=m[k]||{n:0,min:0,a:0,b:0,c:{}};o.n++;o.min+=r.min;if(r.m===0)o.a++;if(r.m===1)o.b++;if(!gfUnk(r.p)){var p=r.p.trim();o.c[p]=(o.c[p]||0)+1}});
+ return'<div class="tw" style="margin-bottom:12px"><table><tr><th>멈춘 설비</th><th class="n">횟수</th><th class="n">A호기</th><th class="n">B호기</th><th class="n">총 정지(분)</th><th class="n">1회 평균(분)</th><th>가장 많이 적힌 원인</th></tr>'+Object.keys(m).sort(function(p,q){return m[q].n-m[p].n||m[q].min-m[p].min}).map(function(k){var o=m[k],c=Object.keys(o.c).sort(function(p,q){return o.c[q]-o.c[p]})[0];return'<tr><td><b>'+esc(gfNm(k))+'</b></td><td class="n">'+o.n+'</td><td class="n">'+o.a+'</td><td class="n">'+o.b+'</td><td class="n">'+fmt(o.min)+'</td><td class="n">'+(o.min/o.n).toFixed(1)+'</td><td>'+(c?esc(c)+' ('+o.c[c]+'건)':'<span class="note">원인이 적힌 기록 없음</span>')+'</td></tr>'}).join("")+'</table></div>'}
 function giftBody(){
  var a=gfRows(),n=a.length;
- if(!n)return'<div class="empty">이 기간에 선물포장기 정지 기록이 없습니다.</div>'+gevSec()+gcrSec();
+ if(!n)return'<div class="empty">이 기간에 선물포장 라인 정지 기록이 없습니다.</div>'+gcBar()+gevSec()+gcrSec();
  var mcs={},hrs=[],i,unk=[],cs={};for(i=0;i<24;i++)hrs.push(0);
  a.forEach(function(r){var m=mcs[r.m]=mcs[r.m]||{n:0,min:0,u:0};m.n++;m.min+=r.min;var u=gfUnk(r.p);if(u){m.u++;unk.push(r)}var h=parseInt((r.t||"").split(":")[0],10);if(h>=0&&h<24)hrs[h]++;var k=u?"원인 미상":r.p.trim();(cs[k]=cs[k]||{t:k,v:0,min:0});cs[k].v++;cs[k].min+=r.min});
  var tot=a.reduce(function(s,r){return s+r.min},0),tu=unk.length;
- var h='<div class="g3s" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">'
+ var h=gcBar()+'<div class="g3s" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">'
  +[["정지 횟수",n+"건"],["총 정지시간",fmt(tot)+"분"],["1회 평균",(tot/n).toFixed(1)+"분"],["원인 미상",tu+"건 ("+(tu/n*100).toFixed(0)+"%)"]].map(function(x,j){return'<div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px"><div class="note" style="margin:0">'+x[0]+'</div><div style="font-size:22px;font-weight:700;line-height:1.3'+(j===3&&tu/n>=.5?";color:var(--warn)":"")+'">'+x[1]+'</div></div>'}).join("")+'</div>';
+ h+=gfParts(a)+guTab(a);
  var tys={};a.forEach(function(r){var k=gfType(r),o=tys[k]=tys[k]||{n:0,min:0,u:0};o.n++;o.min+=r.min;if(gfUnk(r.p))o.u++});
  var ms=Object.keys(mcs).map(Number).sort();
  h+='<div class="tw" style="margin-bottom:12px"><table><tr><th>호기</th><th class="n">횟수</th><th class="n">총 정지(분)</th><th class="n">1회 평균(분)</th><th class="n">원인 미상</th></tr>'+ms.map(function(m){var o=mcs[m];return'<tr><td><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+cv(m)+';margin-right:6px"></i>'+MC[m]+'호기</td><td class="n">'+o.n+'</td><td class="n">'+fmt(o.min)+'</td><td class="n">'+(o.min/o.n).toFixed(1)+'</td><td class="n">'+o.u+'건 ('+(o.u/o.n*100).toFixed(0)+'%)</td></tr>'}).join("")+'</table></div>';
@@ -1140,16 +1304,16 @@ function giftBody(){
  var top=Object.keys(cs).map(function(k){return cs[k]}).sort(function(p,q){return q.v-p.v}).slice(0,8);
  h+='<div style="margin-bottom:12px"><div style="font-weight:600;margin-bottom:6px">원인별 정지 횟수</div>'+hbars(top,"var(--warn)",function(r){return r.v+"건 · "+fmt(r.min)+"분"})+'</div>';
  unk.sort(function(p,q){return q.d-p.d||(q.t>p.t?1:-1)});
- h+='<div><div style="font-weight:600;margin-bottom:6px">원인 미상 정지 ('+tu+'건'+(tu>12?", 최근 12건":"")+')</div>'+(tu?'<div class="tw"><table><tr><th>일자</th><th>시작</th><th>종료</th><th>호기</th><th class="n">분</th><th>위치</th><th></th></tr>'+unk.slice(0,12).map(function(r){return'<tr><td>'+dstr(r.d)+'</td><td>'+esc(r.t||"-")+'</td><td>'+esc(r.n||"-")+'</td><td>'+MC[r.m]+'</td><td class="n">'+r.min+'</td><td>'+esc(r.l)+'</td><td>'+(r.pid&&!RRO?'<button data-sedit="'+esc(r.pid)+'">원인 입력</button>':'')+'</td></tr>'}).join("")+'</table></div>':'<div class="empty">원인 미상 정지가 없습니다.</div>')+'</div>';
+ h+='<div><div style="font-weight:600;margin-bottom:6px">원인 미상 정지 ('+tu+'건'+(tu>12?", 최근 12건":"")+')</div>'+(tu?'<div class="tw"><table><tr><th>일자</th><th>시작</th><th>종료</th><th>호기</th><th class="n">분</th><th>설비</th><th>위치</th><th></th></tr>'+unk.slice(0,12).map(function(r){return'<tr><td>'+dstr(r.d)+'</td><td>'+esc(r.t||"-")+'</td><td>'+esc(r.n||"-")+'</td><td>'+MC[r.m]+'</td><td class="n">'+r.min+'</td><td>'+esc(gfNm(gfPart(r)))+'</td><td>'+esc(r.l)+'</td><td>'+(r.pid&&!RRO?'<button data-sedit="'+esc(r.pid)+'">원인 입력</button>':'')+'</td></tr>'}).join("")+'</table></div>':'<div class="empty">원인 미상 정지가 없습니다.</div>')+'</div>';
  return h+gevSec()+gcrSec()}
 async function gfXlsx(){
  var a=gfRows().sort(function(p,q){return p.d-q.d||(p.t>q.t?1:-1)}),m=$("gfmsg");
  var ev=gevRows().sort(function(p,q){return p.d-q.d||(p.t>q.t?1:-1)});
  if(!DL||!(a.length||ev.length)){if(m)m.textContent="내보낼 정지 기록이 없습니다.";return}
- var head=["일자","시작","종료","호기","선물포장 타입","정지(분)","설비","위치","문제점(원인)","원인 구분","조치","입력 구분"],
- rows=a.map(function(r){return[dstr(r.d),r.t||"",r.n||"",MC[r.m]+"호기",gfType(r),r.min,r.e,r.l==="-"?"":r.l,r.p,gfUnk(r.p)?"원인 미상":"원인 기재",r.a,r.portal?"포털 입력":"기존 자료"]}).concat(ev.map(function(r){return[dstr(r.d),r.t,"",MC[r.m]+"호기",gfType(r),0,"선물포장기",r.l==="-"?"":r.l,r.p,gfUnk(r.p)?"원인 미상":"원인 기재",r.a,"무정지 이상(횟수만)"]}));
+ var head=["일자","시작","종료","호기","선물포장 타입","정지(분)","멈춘 설비","선물포장기 Unit","기록한 설비 이름","위치","문제점(원인)","원인 구분","조치","입력 구분"],
+ rows=a.map(function(r){return[dstr(r.d),r.t||"",r.n||"",MC[r.m]+"호기",gfType(r),r.min,gfNm(gfPart(r)),gfPart(r)==="gift"?guName(guId(r)):"",r.e,r.l==="-"?"":r.l,r.p,gfUnk(r.p)?"원인 미상":"원인 기재",r.a,r.portal?"포털 입력":"기존 자료"]}).concat(ev.map(function(r){return[dstr(r.d),r.t,"",MC[r.m]+"호기",gfType(r),0,"선물포장기",guName(guId(r)),"선물포장기",r.l==="-"?"":r.l,r.p,gfUnk(r.p)?"원인 미상":"원인 기재",r.a,"무정지 이상(횟수만)"]}));
  try{await DL.save({filename:"선물포장기_정지관리_"+dkey(Date.now()).replace(/-/g,".")+".xlsx",data:simpleXlsx("선물포장기 정지",head,rows)});if(m)m.textContent="엑셀 파일을 저장했습니다. (정지 "+a.length+"건 · 무정지 이상 "+ev.length+"건)"}catch(e){if(m)m.textContent=(e&&e.code==="declined")?"저장을 취소했습니다.":"저장하지 못했습니다."}}
-function giftCard(){return'<div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><h2 style="margin:0">선물포장기 정지 관리</h2><button id="gfx" style="display:none;align-items:center;gap:6px">엑셀로 저장</button></div><div id="gfmsg" class="note" style="margin:0 0 4px"></div><div class="note" style="margin:0 0 8px">선택한 기간의 선물포장기 정지입니다. 문제점을 비워 두거나 "원인 미상"으로 적은 정지를 원인 미상으로 셉니다. 아래 목록에서 "원인 입력"으로 나중에 채울 수 있습니다.</div>'+(RRO?'':'<details style="margin:0 0 12px;border:2px solid var(--warn);border-radius:10px;padding:0 12px 10px;background:color-mix(in srgb,var(--warn) 9%,transparent)"><summary style="cursor:pointer;font-weight:700;font-size:15px;padding:10px 0;color:var(--warn)">＋ 무정지 이상 발생 기록하기 <span style="font-weight:500;font-size:12px;color:var(--mute)">(정지는 안 했지만 횟수로 남기기 · 눌러서 펼치기)</span></summary><div class="note" style="margin:6px 0">경고·재시도처럼 실제로 멈추지는 않았지만 횟수를 세고 싶은 건을 기록합니다. 정지시간은 0분으로 처리되어 가동률에는 영향이 없습니다.</div><div class="bar" style="align-items:flex-end"><label>일자<input type="date" id="gvd" value="'+dkey(Date.now())+'"></label><label>시각<input type="time" id="gvt" value="'+hm(Date.now())+'"></label><label>호기<select id="gvm"><option value="0">A호기</option><option value="1">B호기</option></select></label><label>위치<input id="gvl" style="width:130px"></label><label>내용<input id="gvp" placeholder="비우면 원인 미상" style="width:180px"></label><label>조치<input id="gva" style="width:150px"></label><button class="pri" id="gvadd">횟수 기록</button></div><div id="gvmsg" class="note"></div></details>')+''+gcrForm()+'<div id="giftcard">'+giftBody()+'</div></div>'}
+function giftCard(){return'<div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><h2 style="margin:0">선물포장기 정지 관리</h2><button id="gfx" style="display:none;align-items:center;gap:6px">엑셀로 저장</button></div><div id="gfmsg" class="note" style="margin:0 0 4px"></div><div class="note" style="margin:0 0 8px">선택한 기간의 선물포장 라인 정지입니다. 선물포장기와 장입기, 그리고 선물포장 생산 중의 FilmLine·날짜인쇄기(박스)·라벨러·상승/하강 스파이럴 정지를 함께 셉니다. 문제점을 비워 두거나 "원인 미상"으로 적은 정지를 원인 미상으로 셉니다. 아래 목록에서 "원인 입력"으로 나중에 채울 수 있습니다.</div>'+(RRO?'':'<details style="margin:0 0 12px;border:2px solid var(--warn);border-radius:10px;padding:0 12px 10px;background:color-mix(in srgb,var(--warn) 9%,transparent)"><summary style="cursor:pointer;font-weight:700;font-size:15px;padding:10px 0;color:var(--warn)">＋ 무정지 이상 발생 기록하기 <span style="font-weight:500;font-size:12px;color:var(--mute)">(정지는 안 했지만 횟수로 남기기 · 눌러서 펼치기)</span></summary><div class="note" style="margin:6px 0">경고·재시도처럼 실제로 멈추지는 않았지만 횟수를 세고 싶은 건을 기록합니다. 정지시간은 0분으로 처리되어 가동률에는 영향이 없습니다.</div><div class="bar" style="align-items:flex-end"><label>일자<input type="date" id="gvd" value="'+dkey(Date.now())+'"></label><label>시각<input type="time" id="gvt" value="'+hm(Date.now())+'"></label><label>호기<select id="gvm"><option value="0">A호기</option><option value="1">B호기</option></select></label><label>위치<input id="gvl" style="width:130px"></label><label>내용<input id="gvp" placeholder="비우면 원인 미상" style="width:180px"></label><label>조치<input id="gva" style="width:150px"></label><button class="pri" id="gvadd">횟수 기록</button></div><div id="gvmsg" class="note"></div></details>')+''+gcrForm()+'<div id="giftcard">'+giftBody()+'</div></div>'}
 var DRP={},DRD="",DRM=[0,1,2,3,4,5];
 function drNext(d){return dkey(new Date(d+"T12:00:00").getTime()+86400000)}
 function drFill(d){
@@ -2167,16 +2331,16 @@ document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.targe
  var v=b.getAttribute("data-ppx").split("|"),o=v[0]==="n"?PPN:PPE;if(!o||o.busy)return;if(v[1]==="k")o.del=o.del.concat(o.keep.splice(+v[2],1));else o.add.splice(+v[2],1);ppPaint(o,v[0]==="n"?"ppnew":"ppedit")});
 /* ==== 예방정비 체크리스트 PDF 끝 ==== */
 function route(){
- var hs=(location.hash||"#home").slice(1),mvx=/^(wr|crew|mnt|stat)(?:-([a-f]))?$/.exec(hs),mvc=mvx?(mvx[2]||mvLast()):"";MV=mvx?mvx[1]:"";if(mvx)hs="mc-"+mvc;var main=$("main"),mtabs=[["home","전체 현황"],["daily","일일현황보고"],["maint-log","정비 이력"],["pm","예방정비"],["stops","정지 이력"],["edits","수정 이력"],["check","기록 점검"],["parts","부품 재고"],["pchg","부품 교체 내역"],["pcyc","부품 교체 주기"],["matc","부자재 변경"],["links","바로가기"],["trial","시생산"],["issues","특이 현상 추적"],["week","주간계획 넣기"],["wview","주간계획 보기"],["wmt","주간정비"]].concat(Object.keys(MVN).map(function(k){return[k,MVN[k]]}));if(window.__GH)mtabs.splice(5,0,["volume","용량 관리"]);var tabs=mtabs.concat(MC.map(function(n,i){return["mc-"+n.toLowerCase(),n+"호기",i]}));
+ var hs=(location.hash||"#home").slice(1),mvx=/^(wr|crew|mnt|stat)(?:-([a-f]))?$/.exec(hs),mvc=mvx?(mvx[2]||mvLast()):"";MV=mvx?mvx[1]:"";if(mvx)hs="mc-"+mvc;var main=$("main"),mtabs=[["home","전체 현황"],["daily","일일현황보고"],["maint-log","정비 이력"],["pm","예방정비"],["stops","정지 이력"],["edits","수정 이력"],["check","기록 점검"],["parts","부품 재고"],["pchg","부품 교체 내역"],["pcyc","부품 교체 주기"],["matc","부자재 변경"],["links","바로가기"],["trial","시생산"],["issues","특이 현상 추적"],["gift","선물포장기 원인"],["week","주간계획 넣기"],["wview","주간계획 보기"],["wmt","주간정비"]].concat(Object.keys(MVN).map(function(k){return[k,MVN[k]]}));if(window.__GH)mtabs.splice(5,0,["volume","용량 관리"]);var tabs=mtabs.concat(MC.map(function(n,i){return["mc-"+n.toLowerCase(),n+"호기",i]}));
  if(!tabs.some(function(t){return t[0]===hs}))hs="home";CM=hs.indexOf("mc-")===0?MC.indexOf(hs.slice(3).toUpperCase()):-1;if(CM>=0){try{localStorage.setItem("mvLast",hs.slice(3))}catch(e){}main.setAttribute("data-mv",MV||"run")}else main.removeAttribute("data-mv");
  var nm={};mtabs.forEach(function(t){nm[t[0]]=t[1]});
- var MG=[["현황",["home","wview","week","daily","wr","crew"]],["호기별",null],["생산·정지",["stops","stat","trial","check","volume"]],["정비",["maint-log","mnt","wmt","pm","issues"]],["부품·부자재",["parts","pchg","pcyc","matc"]],["기타",["links","edits"]]];
+ var MG=[["현황",["home","wview","week","daily","wr","crew"]],["호기별",null],["생산·정지",["stops","gift","stat","trial","check","volume"]],["정비",["maint-log","mnt","wmt","pm","issues"]],["부품·부자재",["parts","pchg","pcyc","matc"]],["기타",["links","edits"]]];
  $("tabs").innerHTML='<div class="mh">연세유업 업무 포털</div>'+MG.map(function(g){
   if(!g[1])return'<div class="cat">'+g[0]+'</div><div class="mcs">'+MC.map(function(n,i){var id="mc-"+n.toLowerCase();return'<a href="#'+id+'" class="'+(id===hs&&!MV?"on":"")+'"><span class="dot" style="background:'+cv(i)+'"></span>'+n+'호기</a>'}).join("")+'</div>';
   var it=g[1].filter(function(k){return nm[k]});if(!it.length)return"";
   return'<div class="cat">'+g[0]+'</div>'+it.map(function(k){return'<a href="#'+k+'" class="'+(k===(MV||hs)?"on":"")+'"'+(k==="week"?' style="padding-left:24px"':'')+'>'+(k==="week"?"- ":"")+nm[k]+(k==="check"?'<span class="gjn" id="gjn" hidden></span>':'')+'</a>'}).join("")}).join("");gjBadge();
  var ct=tabs.filter(function(t){return t[0]===hs})[0];$("mcur").innerHTML=(ct[2]!=null?'<span class="dot" style="background:'+cv(ct[2])+'"></span>':"")+ct[1]+(MV?" · "+MVN[MV]:"");menu(false);
- $("pbar").classList.toggle("hide",CM>=0&&MV!=="stat"||hs==="links"||hs==="parts"||hs==="pchg"||hs==="pcyc"||hs==="maint-log"||hs==="pm"||hs==="daily"||hs==="edits"||hs==="check"||hs==="volume"||hs==="matc"||hs==="trial"||hs==="issues"||hs==="week"||hs==="wview"||hs==="wmt");
+ $("pbar").classList.toggle("hide",CM>=0&&MV!=="stat"||hs==="links"||hs==="parts"||hs==="pchg"||hs==="pcyc"||hs==="maint-log"||hs==="pm"||hs==="daily"||hs==="edits"||hs==="check"||hs==="volume"||hs==="matc"||hs==="trial"||hs==="issues"||hs==="gift"||hs==="week"||hs==="wview"||hs==="wmt");
  if(hs==="home"){main.innerHTML=home();paintRL()}
  else if(hs==="stops"){main.innerHTML=stopsPage();stopsFill();$("sm").onchange=function(){SM=+this.value;stopsFill()};$("sq").oninput=function(){SQ=this.value.trim();stopsFill()}}
  else if(hs==="edits"){main.innerHTML=edPage();EDSHOW=100;$("edm").value=EDM;$("edc").value=EDC;$("edq").value=EDQ;$("edm").onchange=function(){EDM=+this.value;edFill()};$("edc").onchange=function(){EDC=this.value;edFill()};$("edq").oninput=function(){EDQ=this.value.trim();edFill()};edFill()}
@@ -2187,7 +2351,8 @@ function route(){
  else if(hs==="volume"){main.innerHTML=voPage();voFill()}
  else if(hs==="matc"){main.innerHTML=mcPage();mcWire()}
  else if(hs==="trial"){main.innerHTML=trPage();trWire()}
- else if(hs==="issues"){main.innerHTML=issAllPage();issAllWire()}
+ else if(hs==="gift"){main.innerHTML=gcPage();gcLive()}
+  else if(hs==="issues"){main.innerHTML=issAllPage();issAllWire()}
  else if(hs==="week"){main.innerHTML=wkPage();wkWire()}
  else if(hs==="wview"){main.innerHTML=wvPage();wvWire()}
   else if(hs==="wmt"){main.innerHTML=wmPage();wmWire()}
@@ -2333,11 +2498,104 @@ ${box(148,96,56,104,12)}<path class="l_pipe" d="M160 90V74h-8M184 90V66h-30"/><c
 CP.a3=[95,14];
 S.p2=[4,28,52,76,100,124,148,171,206,226].reduce((s,x)=>s.replace(pack(x,172),'').replace(`<path d="M${x+2} 158h5M${x+2} 161h5" stroke="#17324d" stroke-width="1.5"/>`,''),S.print)+T([4,60,116],x=>tray(x,172))+T([176],x=>tray(x,172)+`<path d="M${x+20} 165.5h16M${x+20} 169h16" stroke="#17324d" stroke-width="1.8"/>`);
 CP.p2=CP.print;CP.robe=CP.robot;
+const gb=(x,y,k='')=>(k.includes('n')?'':`<path d="M${x+9} ${y-22}v-5q0-2 2-2h10q2 0 2 2v5" fill="none" stroke="#e5483b" stroke-width="2.6"/>`)+`<path class="l_o2" fill="#8fd3ad" d="M${x} ${y-20}l6-4h26l-6 4Z"/><path class="l_o2" fill="#256b46" d="M${x+26} ${y-20}l6-4v20l-6 4Z"/><rect class="l_o2" x="${x}" y="${y-20}" width="26" height="20" fill="#3c9a68"/><path fill="#fdf3d8" d="M${x+.5} ${y-14}h25v7h-25Z"/>`+(k.includes('l')?`<rect class="l_o2" x="${x+12}" y="${y-13}" width="12" height="11" fill="#fff"/><path d="M${x+14} ${y-11}v7M${x+16.5} ${y-11}v7M${x+18} ${y-11}v7M${x+20.5} ${y-11}v7M${x+22} ${y-11}v7" stroke="#17324d" stroke-width="1"/>`:'')+(k.includes('f')?`<path d="M${x-1.5} ${y+.5}V${y-21}l6.5-4.5h29v21l-6.5 5Z" fill="#cfeaff" fill-opacity=".38" stroke="#7fb4d8"/>`:'');
+const gs=(x,y)=>`<path class="l_o2" fill="#8fd3ad" d="M${x} ${y-11}l5-3h26l-5 3Z"/><path class="l_o2" fill="#256b46" d="M${x+26} ${y-11}l5-3v11l-5 3Z"/><rect class="l_o2" x="${x}" y="${y-11}" width="26" height="11" fill="#3c9a68"/><path fill="#fdf3d8" d="M${x+1} ${y-8}h24v4h-24Z"/>`;
+const gm=(x,y)=>`<path class="l_o2" fill="#8fd3ad" d="M${x} ${y-11}l3-2h13l-3 2Z"/><path class="l_o2" fill="#256b46" d="M${x+13} ${y-11}l3-2v11l-3 2Z"/><rect class="l_o2" x="${x}" y="${y-11}" width="13" height="11" fill="#3c9a68"/><path fill="#fdf3d8" d="M${x+.5} ${y-8}h12v4h-12Z"/>`;
+S.gift=`${belt(0,22)}${pack(4,172)}
+<path class="l_o l_fr" d="M24 66L38 14h6l-8 52ZM100 66l10-52h6l-8 52Z"/>${T([0,1,2,3,4,5,6,7,8],i=>`<path class="l_o2" fill="${i%2?'#3c9a68':'#8fd3ad'}" d="M${36+i*7.4} 64l9-44h6l-9 44Z"/>`)}
+${box(18,70,180,130,14)}
+${win(26,80,74,82)}<path class="l_o l_dk" d="M28 146h70v6H28Z"/>${T([0,1,2,3],i=>pack(30+i*10,146))}<path class="l_rail" d="M30 124h52"/><path class="l_o2 l_sd" d="M30 100h66v7H30Z"/><path class="l_pipe" d="M88 107v28"/><path class="l_o2" fill="#e88b2d" d="M74 128h7v16h-7Z"/><path class="l_pipe" d="M46 82v18"/>${shine(26,80,74,82)}
+${win(108,80,60,82)}<path class="l_o l_dk" d="M110 146h56v6h-56Z"/>${gb(120,146,'n')}<path class="l_o2" fill="#8fd3ad" d="M120 126l-9-7 6-3 9 6ZM152 122l8-7 4 5-12 8Z"/><path class="l_pipe" d="M138 82v12"/><path class="l_o2" fill="#e88b2d" d="M131 94h14v9l-4 6h-6l-4-6Z"/><path d="M138 110v7" stroke="#e88b2d" stroke-width="2" stroke-dasharray="2 2"/>${shine(108,80,60,82)}
+${hmi(173,82)}<rect class="l_ac" x="26" y="168" width="142" height="5"/>${vent(28,180,66,4)}<path class="l_t" d="M108 174v24M140 174v24"/><circle class="l_t" cx="184" cy="110" r="4"/><rect class="l_o2" x="180" y="122" width="8" height="8" rx="4" fill="#e5483b"/>
+${box(126,48,34,18,8)}<path class="l_pipe" d="M160 58h14v12"/>${feet(18,180)}${belt(204,240)}${legs([228])}${gb(204,172,'n')}${lamp(184,42)}`;
+S.ld=`${belt(0,240)}${legs([20,212])}
+${box(48,72,144,68,14)}${win(56,80,82,52)}
+<path class="l_o l_fr" d="M52 22h5v48h-5ZM132 22h5v48h-5Z"/><path class="l_o l_sd" d="M50 60h90v7H50Z"/><path class="l_o l_tp" d="M50 18h90v6H50Z"/>${T([0,1,2,3,4,5,6],i=>`<path d="M${60+i*10} 59V38q0-4 4-4h8q4 0 4 4v21" fill="none" stroke="var(--ot)" stroke-width="4.6"/><path d="M${60+i*10} 59V38q0-4 4-4h8q4 0 4 4v21" fill="none" stroke="#e5483b" stroke-width="2.8"/>`)}
+<path class="l_rail" d="M60 88h74"/><rect class="l_o2 l_dk" x="88" y="83" width="22" height="13" rx="2"/><path class="l_pipe" d="M99 96v14"/><path class="l_o2 l_sd" d="M86 109h26v6H86Z"/><path d="M91 130v-9q0-3 3-3h10q3 0 3 3v9" fill="none" stroke="#e5483b" stroke-width="3"/><path d="M70 104v14M65 113l5 6 5-6M127 104v14M122 113l5 6 5-6" fill="none" stroke="#35b36b" stroke-width="2.6" stroke-linecap="round"/>${shine(56,80,82,52)}
+${hmi(148,82)}<rect class="l_ac" x="144" y="106" width="42" height="5"/>${vent(146,117,38,4)}
+<path class="l_o l_dk" d="M82 140h34v5H82Z"/>${gb(4,172,'n')}${gb(44,172,'n')}${gb(84,172)}${gb(126,172)}${gb(166,172)}${gb(206,172)}
+<path class="l_o l_fr" d="M58 179h9v23h-9ZM172 179h9v23h-9Z"/><path class="l_o l_dk" d="M54 202h17v5H54ZM168 202h17v5h-17Z"/>${box(88,182,60,20,8)}${lamp(180,43)}`;
+S.lab=`${belt(0,240)}${legs([14,222])}
+<path class="l_o l_fr" d="M112 60h9v144h-9ZM186 60h9v144h-9Z"/><path class="l_o l_dk" d="M104 203h25v4h-25ZM178 203h25v4h-25Z"/>
+${box(104,30,100,62,12)}<rect class="l_o" x="112" y="38" width="42" height="34" rx="2" fill="#fff"/>${T([[116,3],[121,1.6],[125,3],[130,1.4],[134,2.4],[139,3.2],[144,1.4],[147,2.6]],p=>`<rect x="${p[0]}" y="42" width="${p[1]}" height="20" fill="#17324d"/>`)}<path d="M117 67h32" stroke="#17324d" stroke-width="2"/>${hmi(164,38)}<rect class="l_ac" x="112" y="78" width="86" height="5"/>${vent(164,62,30,3)}
+<path class="l_o l_fr" d="M40 44h64v7H40Z"/>${reel(52,54,25)}<path d="M76 60L86 100V112" fill="none" stroke="var(--ot)" stroke-width="4.4"/><path d="M76 60L86 100V112" fill="none" stroke="#fff" stroke-width="2.6"/>
+<path class="l_o l_fr" d="M90 51h7v52h-7Z"/><path class="l_o l_dk" d="M64 104h38v16H64Z"/><path class="l_o l_sd" d="M70 120h22v7H70Z"/><rect class="l_o2" x="74" y="131" width="13" height="8" fill="#fff"/><path d="M77 133v4M80 133v4M83 133v4" stroke="#17324d"/>
+${gb(4,172)}${gb(66,172)}${gb(126,172,'l')}${gb(166,172,'l')}${gb(206,172,'l')}${lamp(192,0)}`;
+S.dn=(()=>{let s=S.helix;[158,136,114,92,70,48].forEach(y=>[[64,8],[88,11],[128,9],[156,3]].forEach(p=>{s=s.replace(pack(p[0],y+p[1]-2),gm(p[0]-1,y+p[1]-2))}));
+ s=s.replace(pack(8,172),gb(8,172,'l')).replace(pack(28,172),'').replace(pack(200,172),gb(204,172,'l')).replace(pack(220,172),'');
+ return s+`<path d="M120 52V172M108 156l12 16 12-16" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M120 52V172M108 156l12 16 12-16" fill="none" stroke="#e88b2d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`})();
+S.fg=S.ts.replace(tray(28,156),gb(36,156)).replace(tray(186,172,1),gb(196,172,'f'));
+S.rg=(()=>{let s=S.robot.replace(tray(8,172,1),gb(14,172,'l')).replace(tr2(163,110),gs(163,110)).replace(tr2(138,157),gs(138,157));[196,183,170].forEach(y=>[138,167,196].forEach(x=>{s=s.replace(tr2(x,y),gs(x,y))}));return s})();
+CP.gift=CP.cbp;CP.ld=[150,68];CP.lab=[150,25];CP.dn=CP.spi=CP.helix;CP.fg=CP.ts;CP.rg=CP.robot;
+S.p2g=[4,60,116,176].reduce((s,x)=>s.replace(tray(x,172),''),S.p2).replace(`<path d="M${176+20} 165.5h16M${176+20} 169h16" stroke="#17324d" stroke-width="1.8"/>`,'')+T([4,46,88,126],x=>gb(x,172,'n'))+T([164,204],x=>gb(x,172,'n')+`<path d="M${x+5} 160h15M${x+5} 163h15" stroke="#17324d" stroke-width="1.6"/>`);
+CP.p2g=CP.print;
+const ga=(d,c='#35b36b')=>`<path d="${d}" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+const gl=(x,w)=>`<path class="l_o l_fr" d="M${x} 182h7v22h-7ZM${x+w-7} 182h7v22h-7Z"/><path class="l_o l_dk" d="M${x-4} 203h15v4h-15ZM${x+w-11} 203h15v4h-15Z"/>`;
+const nz=(x,y)=>`<path class="l_o2" fill="#e88b2d" d="M${x-7} ${y}h14v10l-4 7h-6l-4-7Z"/>`;
+const bk=(x,y,w)=>`<path class="l_o2 l_ca" d="M${x} ${y}l10-6h${w}l-10 6Z"/><path class="l_o2" fill="#c08d50" d="M${x} ${y}h${w}v3h-${w}Z"/>`;
+S.u_dv=`${belt(0,84,166)}${gl(10,58)}${T([4,22,40],x=>pack(x,166))}
+<path class="l_o l_tp" d="M84 178L118 140H238L204 178Z"/><path class="l_o l_sd" d="M204 178L238 140V150L204 188Z"/><path class="l_o l_dk" d="M84 178H204V188H84Z"/>${gl(96,98)}
+<path class="l_rail" d="M130 146H232M121 157H222M112 168H212"/>${T([158,176,194],x=>pack(x+9,146))}${T([150,168,186],x=>pack(x+4,158))}${T([142,160,178],x=>pack(x,172))}
+<path class="l_o l_fr" d="M92 42h8v116h-8ZM206 42h8v100h-8Z"/><path class="l_o l_tp" d="M86 32h134v12H86Z"/><path class="l_t" d="M94 38h118"/><rect class="l_o l_dk" x="96" y="26" width="34" height="24" rx="3"/><rect x="101" y="32" width="24" height="4" fill="#1767b5"/>
+<path class="l_o l_fr" d="M109 50h8v44h-8Z"/><circle class="l_o l_sd" cx="113" cy="98" r="9"/><path class="l_o" fill="#d9a520" d="M110 104l34 32-5 5-34-31Z"/><circle class="l_o l_dk" cx="113" cy="98" r="3.4"/>
+${ga('M96 118L132 112M122 105l10 7-8 9')}${ga('M96 118L118 134M106 134h12v-11')}${hmi(178,54)}${lamp(206,2)}`;
+S.u_ps=`${belt(0,240)}${legs([12,220])}${T([92,106,120,134],x=>pack(x,172))}${T([186,200,214],x=>pack(x,172))}
+<path class="l_o l_fr" d="M26 66h8v104h-8ZM168 66h8v98h-8Z"/><path class="l_o l_tp" d="M18 54h168v13H18Z"/><path class="l_t" d="M24 60h154"/>
+${box(12,96,40,34,9)}<path d="M20 106h22M20 112h22" class="l_t"/><rect class="l_o" x="18" y="118" width="24" height="6" fill="#1767b5"/>
+<path class="l_o2" fill="#dfe7ef" d="M61 103h18v7H61ZM61 118h18v7H61Z"/><path class="l_o" fill="#d9a520" d="M78 96h9v76h-9Z"/><path class="l_o" fill="#f0c64a" d="M78 96l6-4h9l-6 4Z"/><path class="l_o" fill="#b98b17" d="M87 96l6-4v76l-6 4Z"/>
+<path class="l_cable" d="M30 96Q30 78 56 67"/><path class="l_o l_dk" d="M98 48h42v20H98Z"/><rect x="104" y="53" width="30" height="4" fill="#7fd0f2"/>${ga('M104 128H156M143 116l13 12-13 12')}${lamp(172,28)}`;
+S.u_st=`${belt(0,70)}${gl(10,48)}${T([4,20,36,52],x=>pack(x,172))}
+<path class="l_o l_fr" d="M84 20h9v184h-9ZM196 20h9v184h-9Z"/><path class="l_o l_tp" d="M78 8h134v13H78Z"/><path class="l_o l_dk" d="M78 203h22v4H78ZM190 203h22v4h-22Z"/><path class="l_t" d="M88.5 28v166M200.5 28v166"/>
+<path class="l_o l_tp" d="M96 176l10-6h94l-10 6Z"/><path class="l_o l_dk" d="M96 176h94v8H96Z"/>${T([102,116,130,144,158,172],x=>pack(x,175))}
+<path class="l_o l_tp" d="M96 140l10-6h94l-10 6Z"/><path class="l_o l_sd" d="M96 140h94v7H96Z"/>${T([102,116,130,144,158,172],x=>pack(x,139))}<path class="l_o" fill="#d9a520" d="M88 134h9v18h-9ZM190 134h9v18h-9Z"/>
+<rect class="l_o l_dk" x="124" y="24" width="42" height="26" rx="3"/><rect x="130" y="31" width="30" height="4" fill="#1767b5"/><path class="l_o2 l_fr" d="M141 50h8v56h-8Z"/><path class="l_o2 l_sd" d="M110 104h70v7h-70Z"/>
+${ga('M58 140V92M46 104l12-13 12 13')}${hmi(210,78)}${belt(206,240)}${lamp(198,-18)}`;
+S.u_mg=`<path class="l_o l_fr" d="M34 48h7v154h-7ZM138 30h7v172h-7Z"/><path class="l_o l_dk" d="M28 202h20v5H28ZM132 202h20v5h-20Z"/>
+<path class="l_o l_sd" d="M30 122h118v8H30Z"/>${T([0,1,2,3,4,5,6,7,8,9,10,11],i=>bk(44,121-i*6,92))}<path class="l_rail" d="M42 46v78M137 38v84"/>
+${box(40,140,96,58,11)}<circle class="l_o l_sd" cx="62" cy="168" r="13"/><circle class="l_o l_dk" cx="62" cy="168" r="4"/><circle class="l_o l_sd" cx="110" cy="168" r="13"/><circle class="l_o l_dk" cx="110" cy="168" r="4"/><path class="l_t" d="M62 155h48M62 181h48" style="stroke-width:3;stroke-dasharray:4 2"/>
+<path class="l_o l_tp" d="M96 2h122v12H96Z"/><path class="l_o l_fr" d="M206 14h8v188h-8Z"/><path class="l_o l_dk" d="M199 202h22v5h-22Z"/><path class="l_o l_dk" d="M166 8h26v20h-26Z"/><path class="l_o2 l_fr" d="M174 28h9v50h-9Z"/><path class="l_o2 l_sd" d="M156 76h46v7h-46Z"/>${T([162,179,196],x=>`<path class="l_o2" fill="#2b3b4d" d="M${x-3} 83h6v7h-6Z"/><path class="l_o2" fill="#e5483b" d="M${x-5} 90h10l2 6h-14Z"/>`)}${bk(152,98,50)}
+${ga('M178 116V154M166 142l12 13 12-13')}${belt(152,240)}${tray(164,172)}`;
+S.u_tp=`<path class="l_o l_fr" d="M20 40h8v134h-8ZM212 40h8v134h-8Z"/>
+${box(12,26,206,20,13)}<path class="l_t" d="M20 36h50M166 36h44"/><rect class="l_o l_dk" x="82" y="29" width="66" height="14" rx="2"/><path d="M88 36h54" stroke="#7fd0f2" stroke-width="3"/>
+${T([32,92,152],x=>win(x,52,54,42)+shine(x,52,54,42))}<path class="l_o l_sd" d="M28 98h184v7H28Z"/>${T([58,118,178],x=>`<path class="l_o2" fill="#dfe7ef" d="M${x-3} 105h6v14h-6Z"/><path class="l_o2 l_sd" d="M${x-20} 119h40v6h-40Z"/>`)}
+<path class="l_rail" d="M14 140H226M14 148H226"/>
+<path class="l_o l_dk" d="M24 171H216a14 14 0 0 1 0 28H24a14 14 0 0 1 0-28Z"/><path class="l_o l_sd" d="M27 176H213a9 9 0 0 1 0 18H27a9 9 0 0 1 0-18Z"/>
+<path d="M24 173.5H216a11.5 11.5 0 0 1 0 23H24a11.5 11.5 0 0 1 0-23Z" fill="none" stroke="#c9d3de" stroke-width="2.4" stroke-dasharray="4 3"/>
+${T([26,214],x=>`<g transform="translate(${x} 185)">${T([0,45,90,135],a=>`<rect class="l_o2 l_fr" x="-11" y="-2" width="22" height="4" transform="rotate(${a})"/>`)}<circle class="l_o l_fr" r="8"/><circle class="l_o l_dk" r="3"/></g>`)}
+${T([40,101,162],x=>tray(x,170))}${T([29,90,151,212],x=>`<path class="l_o" fill="#d9a520" d="M${x} 146h7v25h-7Z"/><path class="l_o2" fill="#f0c64a" d="M${x} 146l3-2.5h7l-3 2.5Z"/>`)}
+<rect class="l_o l_dk" x="98" y="180" width="46" height="24" rx="3"/><rect class="l_o" x="104" y="185" width="22" height="13" fill="#1767b5"/><path class="l_t" d="M109 187v9M114 187v9M119 187v9"/><circle class="l_o l_sd" cx="135" cy="191.500" r="6"/>
+<path class="l_o l_fr" d="M48 199h7v5h-7ZM186 199h7v5h-7Z"/><path class="l_o l_dk" d="M43 203h17v4H43ZM181 203h17v4h-17Z"/>
+${ga('M84 134H152M139 124l13 10-13 10')}${lamp(206,2)}`;
+S.u_hm=`${belt(0,240)}${legs([14,216])}${tray(18,172)}${tray(98,172)}${tray(180,172)}
+${box(8,40,66,84,13)}<rect class="l_o l_dk" x="16" y="50" width="34" height="20" rx="2"/><path d="M21 65h24" stroke="#e5483b" stroke-width="2"/><text x="22" y="62">160°C</text><circle class="l_o" cx="62" cy="60" r="5" fill="#e5483b"/>${vent(16,82,46,4)}<rect class="l_ac" x="16" y="104" width="50" height="5"/><path class="l_o l_tp" d="M20 24h38v12H20Z"/><path class="l_o l_dk" d="M32 16h14v8H32Z"/>
+<path class="l_o l_fr" d="M94 34h8v138h-8ZM170 34h8v138h-8Z"/><path class="l_o l_tp" d="M86 22h100v13H86Z"/>
+<path d="M80 72Q100 92 122 76V88" fill="none" stroke="var(--ot)" stroke-width="7.4"/><path d="M80 72Q100 92 122 76V88" fill="none" stroke="#e88b2d" stroke-width="4.4"/><path d="M80 58Q118 44 150 62V88" fill="none" stroke="var(--ot)" stroke-width="7.4"/><path d="M80 58Q118 44 150 62V88" fill="none" stroke="#e88b2d" stroke-width="4.4"/>
+<path class="l_o l_sd" d="M104 88h64v10h-64Z"/>${nz(122,98)}${nz(150,98)}<path d="M122 118v32M150 118v32" stroke="#e88b2d" stroke-width="3.4" stroke-dasharray="4 4" stroke-linecap="round"/><path class="l_o2" fill="#c08d50" d="M97 163l-12-9 4-4 13 9ZM147 163l12-9-4-4-13 9Z"/>${hmi(192,62)}<path class="l_cable" d="M203 79v24q-10 8-25 0"/>${lamp(174,-4)}`;
+S.u_ad=`<path class="l_o l_tp" d="M0 158l12-8H240v8Z"/><path class="l_o l_sd" d="M0 158H240v8H0Z"/>
+${T([0,1,2,3,4],i=>`<rect class="l_o l_${i%2?'sd':'fr'}" x="${i*46+2}" y="${i%2?170:167}" width="52" height="${i%2?16:22}" rx="${i%2?8:11}"/>`)}${T([0,1,2,3,4],i=>`<circle class="l_o l_dk" cx="${i*46+15}" cy="178" r="5.500"/><circle class="l_fr" cx="${i*46+15}" cy="178" r="1.800"/>`)}
+<path class="l_o l_fr" d="M30 190h9v14h-9ZM201 190h9v14h-9Z"/><path class="l_o l_dk" d="M24 203h21v4H24ZM195 203h21v4h-21Z"/><path class="l_rail" d="M0 194H240"/>
+${T([66,83.5,101,118.5,136,153.5],x=>`<g transform="translate(${x} 142) scale(1.32)">${pack(0,0)}</g>`)}
+<path class="l_o2" fill="#e2b981" d="M60 122l12-8h112l-12 8Z" opacity=".55"/><path class="l_o" fill="#a97a45" d="M172 122l12-8v36l-12 8Z"/><rect class="l_o" x="60" y="122" width="112" height="36" fill="#d3a063"/><path class="l_t" d="M60 131h112" opacity=".5"/>
+${T([[56,-1],[176,1]],p=>`<g transform="translate(${p[0]} 0) scale(${p[1]} 1)"><path class="l_o" fill="#d9a520" d="M-4 84h11v60h19v18h-30Z"/><path class="l_o2" fill="#f0c64a" d="M-4 84l3-4h11l-3 4Z"/><circle class="l_o" cx="1.500" cy="100" r="3" fill="#fff"/><circle class="l_o l_dk" cx="16" cy="153" r="4.200"/><path class="l_t" d="M13.500 153h5M16 150.500v5"/><path class="l_o l_sd" d="M10 162h12v12H10Z"/></g>`)}
+<path class="l_t" d="M52 38v34M180 38v34" style="stroke-dasharray:4 4"/>${ga('M64 52H168M76 42L64 52l12 10M156 42l12 10-12 10')}`;
+S.u_et=`${belt(0,240)}${legs([12,220])}${gb(4,172,'n')}${gb(208,172,'n')}${box(48,50,134,150,15)}${win(58,62,82,70)}
+<g transform="translate(99 97)">${T([0,45,90,135,180,225,270,315],a=>`<rect class="l_o2 l_sd" x="-5" y="-30" width="10" height="13" transform="rotate(${a})"/>`)}<circle class="l_o l_sd" r="21"/><circle class="l_o l_dk" r="8"/></g>${shine(58,62,82,70)}${hmi(150,66)}<circle class="l_t" cx="156" cy="96" r="4"/><rect class="l_o2" x="164" y="92" width="8" height="8" rx="4" fill="#e5483b"/><rect class="l_ac" x="58" y="144" width="114" height="5"/>${vent(60,160,46,5)}${vent(122,160,46,5)}${feet(48,134)}${lamp(168,14)}`;
 return{S:S,CP:CP,LC:LC}})();
 /* 호기별 라인: k=그림, n=화면 이름, eq=저장할 때 쓰는 설비 이름 (지난 기록과 같은 이름) */
 var LNC={5:{lc:"LC",side:["prep"],st:[["fill","E3_SH","E3/HS"],["print","날짜인쇄기","날짜인쇄기"],["ocr","OCR(Vision)","OCR"],["helix","Helix","Helix"],["sa","SA","SA"],["cbp","CBP","CBP"],["ts","TS","TS"],["robot","제품적재로봇","제품적재로봇"]]},
 3:{lc:"LC",art:{fill:"a3"},side:["prep"],st:[["fill","A3/Speed","A3/Speed"],["print","날짜인쇄기","날짜인쇄기"],["helix","Helix","Helix"],["sa","SA","SA"],["cbp","CBP","CBP-30"],["ts","TS","TS"],["robot","제품적재로봇","제품적재로봇"]]},
 2:{lc:"LC",art:{fill:"a3",print2:"p2",robot:"robe"},side:["prep"],st:[["fill","A3/Flex","A3/Flex"],["print","날짜인쇄기(팩)","날짜인쇄기"],["helix","Helix","Helix"],["cap","CAP30","CAP-30"],["cbp","CBP32","CBP-32"],["print2","날짜인쇄기(박스)","날짜인쇄기(박스)"],["robot","제품적재로봇","제품적재로봇"]]},
+/* A호기(SIG): 같은 앞 공정에서 일반 포장 또는 선물포장으로 갈라짐. gt=생산의 선물포장 타입으로 라인을 고름, no=그 제품에서 안 쓰는 공정, loc=「선물포장기」로 적고 위치로 구분한 지난 기록 */
+ 0:{art:{fill:"sig",straw:"sa",film:"ts",print2:"p2"},side:["prep"],gt:1,no:{ld:[/1604/,"1604는 사용 안 함"]},
+  all:[["fill","CFA124_37","CFA124-37"],["print","날짜인쇄기(팩)","날짜인쇄기"],["buf","Buffer Table","BufferTable"],["straw","StrawApplicator","StrawApplicator"],["tp","Traypacker","Traypacker"],["print2","날짜인쇄기(박스)","날짜인쇄기(박스)"],["spi","상승 스파이럴 Conveyor","상승 스파이럴 컨베이어"],["gift","선물포장기","선물포장기"],["ld","장입기(손잡이)","선물포장기(장입기)"],["film","FilmLine","FilmLine"],["lab","라벨러(바코드)","라벨러"],["dn","하강 스파이럴 Conveyor","하강 스파이럴 컨베이어"],["robot","제품적재로봇","제품적재로봇"]],
+  vr:[["n","일반 포장","tp",["fill","print","buf","straw","tp","print2","film","robot"]],["g","선물포장","gift",["fill","print","buf","straw","spi","gift","print2","ld","film","lab","dn","robot"],{print2:"p2g",film:"fg",robot:"rg"}]],
+  loc:[["ld",/장입/],["film",/쉬링크/],["dn",/하강/]],
+  re:[["prep",/전처리/],["ld",/선물.*장입|장입/],["gift",/선물/],["print2",/박스.*(인쇄|잉크젯)|(날[짜자]인쇄|잉크젯|인쇄기).*박스/],["print",/날[짜자]인쇄|잉크젯|인쇄기/],["fill",/CFA|FILLER|필링|필러|콤비/],["buf",/BUFFER|버[퍼파]/],["dn",/하강/],["spi",/상승|스파이[럴랄]|SPIRAL/],["straw",/STRAW|스트로|빨대/],["film",/FILM|필름|TRAYW|쉬링크/],["tp",/TRAY|트레이/],["lab",/라벨/],["robot",/로봇|로보트/]]},
+/* B호기(테트라): A호기처럼 일반 포장 / 선물포장, LC 있음 */
+ 1:{lc:"LC",art:{fill:"a3"},side:["prep"],gt:1,no:{ld:[/1604/,"1604는 사용 안 함"]},
+  all:[["fill","A3/Speed","A3/Speed"],["print","날짜인쇄기(팩)","날짜인쇄기"],["helix","Helix","Helix"],["sa","SA30","SA"],["cbp","CBP30","CBP-30"],["ts","TS30","TS-30"],["spi","상승 스파이럴 Conveyor","상승 스파이럴 컨베이어"],["gift","선물포장기","선물포장기"],["print2","날짜인쇄기(박스)","날짜인쇄기(박스)"],["ld","장입기(손잡이)","선물포장기(장입기)"],["film","FilmLine","FilmLine"],["lab","라벨러(바코드)","라벨러"],["dn","하강 스파이럴 Conveyor","하강 스파이럴 컨베이어"],["robot","제품적재로봇","제품적재로봇"]],
+  vr:[["n","일반 포장","cbp",["fill","print","helix","sa","cbp","ts","robot"]],["g","선물포장","gift",["fill","print","helix","sa","spi","gift","print2","ld","film","lab","dn","robot"],{print2:"p2g",film:"fg",robot:"rg"}]],
+  loc:[["ld",/장입/],["film",/쉬링크/],["dn",/하강/]]},
 /* E호기(SIG): 같은 설비로 Straw 또는 CAP 을 바꿔 생산 → vr 마다 공정 순서가 다름. art=그림 이름이 다를 때 */
  4:{art:{fill:"sig",robot:"robe"},side:["prep","bundle"],
   all:[["fill","CFA1724_37","CFA1724-37"],["print","날짜인쇄기","날짜인쇄기"],["buf","Buffer Table","Buffer Table"],["spi","상승 스파이럴 Conveyor","상승 스파이럴 컨베이어"],["acs","ACS","StrawApplicator"],["acr","ACR","CAPPER"],["ocr","OCR(Vision)","OCR"],["tp","Traypacker","traypacker"],["robot","제품적재로봇","제품적재로봇"]],
@@ -2347,19 +2605,28 @@ var LNX={lc:["lc","LC (Line Controller)","LC"],prep:["prep","전처리","전처�
 var LNRE=[["prep",/전처리/],["print",/날[짜자]인쇄|잉크젯|인쇄기/],["ocr",/OCR|VISION|비전/],["helix",/HELIX|헬릭스/],["robot",/로봇|로보트/],["fill",/E3|A3|FILLER|필링|필러/],["cbp",/CBP/],["sa",/SA|STRAW/],["ts",/TS/],["lc",/^LC/]];
 /* C호기는 날짜인쇄기가 두 대: 이름에 "박스"가 있을 때만 CBP32 뒤의 것 */
 LNC[2].re=[["print2",/박스.*(인쇄|잉크젯)|(날[짜자]인쇄|잉크젯|인쇄기).*박스/],["cap",/CAP|캡/]].concat(LNRE);
+LNC[1].re=LNC[0].re.filter(function(x){return["ld","gift","print2","dn","spi","film","lab"].indexOf(x[0])>=0}).concat(LNRE,[["sa",/^AS-?30/]]);
 /* D호기 아웃피드 컨베이어 정지는 A3/Speed 문제 */
 LNC[3].re=LNRE.concat([["fill",/아웃피드|OUTFEED/]]);
 /* 설비 이름 → 공정. 두 설비를 같이 적었으면 앞에 적은 쪽 */
-function lnOf(eq){var s=String(eq||"").toUpperCase().replace(/\s/g,""),b=null,p=1e9;((LNC[CM]&&LNC[CM].re)||LNRE).forEach(function(r){var m=r[1].exec(s);if(m&&m.index<p){p=m.index;b=r[0]}});return b}
+function lnOf(eq,mi){if(mi==null)mi=CM;var s=String(eq||"").toUpperCase().replace(/\s/g,""),b=null,p=1e9;((LNC[mi]&&LNC[mi].re)||LNRE).forEach(function(r){var m=r[1].exec(s);if(m&&m.index<p){p=m.index;b=r[0]}});return b}
+/* 지난 기록 한 줄 → 공정 (선물포장기는 위치 칸까지 봄) */
+function lnR(r,mi){if(mi==null)mi=CM;var k=lnOf(r.e,mi),C=LNC[mi],w=k==="gift"&&C&&C.loc&&!guEx(r.l,mi)&&C.loc.filter(function(x){return x[1].test(String(r.l||"").replace(/\s/g,""))})[0];return w?w[0]:k}
+/* 한쪽 라인에만 있는 공정이면 그 라인 */
+function lnOnly(C,k){var a=k?C.vr.filter(function(v){return v[3].indexOf(k)>=0}):[];return a.length===1?a[0]:null}
+/* 지금 생산, 없으면 생산 준비, 없으면 마지막 생산 */
+function lnRun(){var X=MC[CM],r=RUNMAP[X],p=PREP[X];if(r&&r.start)return{t:r.start,g:r.gtype||"",i:r.item||""};if(p&&p.item)return{t:p.at||p.ts||0,g:p.gtype||"",i:p.item};
+ var a=null;RUNSALL.forEach(function(x){if(x.mi===CM&&x.start&&(!a||x.start>a.start))a=x});return a?{t:a.start,g:a.gtype||"",i:a.item||""}:null}
+function lnNo(C,k){var n=C.no&&C.no[k],r=n&&lnRun();return r&&n[0].test(r.g+" "+r.i)?n[1]:""}
 function lnAll(){var c=LNC[CM];return c?(c.st||c.all).concat(c.lc?[LNX.lc]:[],c.side.map(function(k){return LNX[k]})):[]}
 /* 지금 보여 줄 라인(Straw/CAP): 정지 중이면 그 공정이 있는 쪽, 아니면 마지막에 누른 버튼과 마지막 ACS·ACR 정지 중 더 최근 것 */
 var LNVC={};
-function lnVar(C){if(!C.vr)return null;var o=OPEN&&OPEN.st&&lnOf(OPEN.eq),h=C.vr.filter(function(v){return v[2]===o})[0];if(h&&!(LNVC[CM]&&LNVC[CM].t>OPEN.st))return h;
+function lnVar(C){if(!C.vr)return null;var o=OPEN&&OPEN.st&&lnOf(OPEN.eq),h=lnOnly(C,o);if(h&&!(LNVC[CM]&&LNVC[CM].t>OPEN.st))return h;
  var c=LNVC[CM];if(!c){try{c=JSON.parse(localStorage.getItem("lnv"+CM)||"null")}catch(e){}c=LNVC[CM]=c||{v:"",t:0}}
- var t=c.t,v=C.vr.filter(function(x){return x[0]===c.v})[0]||null;stopsOf(CM,num(dkey(Date.now()-60*864e5)),num(dkey(Date.now()))).forEach(function(r){var k=lnOf(r.e),w=C.vr.filter(function(x){return x[2]===k})[0];if(!w)return;var m=lnKey(r);if(m>t){t=m;v=w}});return v||C.vr[0]}
+ var t=c.t,v=C.vr.filter(function(x){return x[0]===c.v})[0]||null,u=C.gt&&lnRun();if(u&&u.t>t){t=u.t;v=C.vr[u.g?1:0];if(u.g)return v}stopsOf(CM,num(dkey(Date.now()-60*864e5)),num(dkey(Date.now()))).forEach(function(r){var w=lnOnly(C,lnR(r));if(!w)return;var m=lnKey(r);if(m>t){t=m;v=w}});return v||C.vr[0]}
 function lnSt(C){var v=lnVar(C);return v?v[3].map(lnGet):C.st}
 function lnGet(k){return lnAll().filter(function(s){return s[0]===k})[0]||null}
-function lnCard(i){return LNC[i]?'<div class="card lnw" id="lncard" style="margin-bottom:12px"><h2>공정 라인</h2><div id="lnbar"></div><div id="lndraw"></div><div id="lnst"></div><div id="lnfm"></div></div>':''}
+function lnCard(i){return LNC[i]?'<div class="card lnw" id="lncard" style="margin-bottom:12px"><h2>공정 라인</h2><div id="lnbar"></div><div id="lndraw"></div><div id="lnun"></div><div id="gcn"></div><div id="lnst"></div><div id="lnfm"></div></div>':''}
 /* LNR 0 = 직접 고른 기간 (LNF ~ LNT). 순서를 바꿔 넣어도 됨 */
 function lnRange(){var t=Date.now();if(!LNR){var a=num(LNF),b=num(LNT);return a<=b?[a,b]:[b,a]}return[num(dkey(t-(LNR-1)*864e5)),num(dkey(t))]}
 function lnDt(n){n=String(n);return new Date(+n.slice(0,4),+n.slice(4,6)-1,+n.slice(6,8),12)}
@@ -2378,7 +2645,7 @@ function lnIss(k){return issOf(CM).filter(function(x){return(x.proc||lnOf((x.ev&
 function lnPut(id,h){var e=$(id);if(e&&e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;return true}return false}
 function lnPaint(){var C=LNC[CM];if(!$("lncard")||!C)return;
  var vr=lnVar(C),ST0=lnSt(C);if(vr&&LNK&&C.vr.some(function(x){return x[3].indexOf(LNK)>=0})&&vr[3].indexOf(LNK)<0)LNK=null;var rg0=lnRange()[0],rows=lnRows(),A={},oth=0,op=OPEN&&OPEN.st?(lnOf(OPEN.eq)||"?"):null;
- rows.forEach(function(r){var k=lnOf(r.e);if(!k||!lnGet(k)){oth++;return}var a=A[k]=A[k]||{n:0,m:0};a.n++;a.m+=+r.min||0});
+ rows.forEach(function(r){var k=lnR(r);if(!k||!lnGet(k)){oth++;return}var a=A[k]=A[k]||{n:0,m:0};a.n++;a.m+=+r.min||0});
  var val=function(k){return A[k]?A[k][LNB]:0},txt=function(k){return LNB==="n"?fmt(val(k))+"회":lnMin(val(k))};
  var mx=Math.max.apply(null,(C.st||C.all).map(function(s){return val(s[0])}));
  var btn=function(v,t,on){return'<button type="button" data-ln="'+v+'" aria-pressed="'+on+'">'+t+'</button>'};
@@ -2386,32 +2653,34 @@ function lnPaint(){var C=LNC[CM];if(!$("lncard")||!C)return;
  var rg=LNR?lnRange().map(function(n){return dkey(lnDt(n).getTime())}):[LNF,LNT],mvn=document.querySelector('[data-ln="mv|1"]');if(mvn)mvn.disabled=lnRange()[1]>=num(dkey(Date.now()));
  ["lnf1","lnf2"].forEach(function(i,k){var e=$(i);if(!e||(document.activeElement===e&&!LNSET))return;e.value=rg[k];e.onchange=function(){var v=e.value;if(!v||v<"2021-01-01"||v>dkey(Date.now()))return;var c=LNR?lnRange().map(function(n){return dkey(lnDt(n).getTime())}):[LNF,LNT];c[k]=v;LNF=c[0];LNT=c[1];LNR=0;LNSH=8;needOld(lnRange()[0]);lnPaint()}});LNSET=false;
  var iss=function(k){var n=lnIss(k).filter(function(x){return x.st!=="closed"}).length;return n?'<i class="lniss" title="추적 중인 특이 현상">특이 '+n+'</i>':''};
- var one=function(s){var k=s[0],a=C.art&&C.art[k]||k,p=LNART.CP[a];return'<button type="button" data-ln="p|'+k+'" class="'+(op===k?"stop":val(k)&&val(k)===mx?"top":"")+'" aria-pressed="'+(LNK===k)+'"><svg viewBox="0 -26 240 238" aria-hidden="true">'+(C.lc?'<path class="l_bus" d="M0 -20H240M'+p[0]+' -20V'+p[1]+'"/>':'')+'<path class="l_c" d="M0 208H240"/>'+LNART.S[a]+(C.lc?'<circle class="l_nod" cx="'+p[0]+'" cy="'+p[1]+'" r="4.5"/>':'')+'</svg>'+iss(k)+'<b>'+esc(s[1])+'</b><small>'+(op===k?"정지 중":txt(k))+'</small></button>'};
- lnPut("lndraw",(vr?'<div class="lnbar lnvr"><span>'+C.vr.map(function(x){return btn("v|"+x[0],esc(x[1])+(op===x[2]?" · 정지 중":""),x===vr)}).join("")+'</span></div>':'')+(C.lc?'<div class="lnlc"><button type="button" data-ln="p|lc" class="'+(op==="lc"?"stop":"")+'" aria-pressed="'+(LNK==="lc")+'">'+LNART.LC+'<span><b>'+LNX.lc[1]+'</b><small>'+(op==="lc"?"정지 중":"라인 전체 통신 · "+txt("lc"))+'</small></span>'+iss("lc")+'</button></div>':'')+'<div class="lnl'+(C.lc?"":" nolc")+(LNK==="lc"?" on":"")+'">'+ST0.map(one).join("")+'</div><div class="lnbar" style="margin-top:10px;justify-content:flex-start;align-items:center">'+C.side.map(function(k){return btn("p|"+k,esc(LNX[k][1])+" "+(op===k?"정지 중":txt(k)),LNK===k)}).join("")+'<span class="note">'+(mx?"빨간 숫자는 가장 많이 멈춘 공정입니다.":"이 기간에는 정지 기록이 없습니다.")+(oth?" 공정을 알 수 없는 설비 이름 "+oth+"건은 빠져 있습니다.":"")+(window.__fbAll&&window.__fbFrom&&!window.__fbAllDone&&rg0<runYmd(window.__fbFrom)?" 이전 기록을 불러오는 중입니다.":"")+'</span></div>');
- var s=LNK&&lnGet(LNK);if(!s){lnPut("lnst",'<div class="note" style="margin-top:8px">공정 그림을 누르면 그 공정의 정지 기록이 나오고, 바로 적을 수 있습니다.</div>');lnPut("lnfm","");return}
- var mine=rows.filter(function(r){return lnOf(r.e)===LNK}).sort(function(a,b){return lnKey(b)-lnKey(a)}),pc={},pn={},tm=0;
+ var one=function(s){var k=s[0],a=vr&&vr[4]&&vr[4][k]||C.art&&C.art[k]||k,p=LNART.CP[a],nn=op===k?"":lnNo(C,k);return'<button type="button" data-ln="p|'+k+'" class="'+(op===k?"stop":val(k)&&val(k)===mx?"top":"")+(nn?" off":"")+'" aria-pressed="'+(LNK===k)+'"><svg viewBox="0 -26 240 238" aria-hidden="true">'+(C.lc?'<path class="l_bus" d="M0 -20H240M'+p[0]+' -20V'+p[1]+'"/>':'')+'<path class="l_c" d="M0 208H240"/>'+LNART.S[a]+(C.lc?'<circle class="l_nod" cx="'+p[0]+'" cy="'+p[1]+'" r="4.5"/>':'')+'</svg>'+iss(k)+'<b>'+esc(s[1])+'</b><small>'+(op===k?"정지 중":nn||txt(k))+'</small></button>'};
+ lnPut("lndraw",(vr?'<div class="lnbar lnvr"><span>'+C.vr.map(function(x){return btn("v|"+x[0],esc(x[1])+(op&&lnOnly(C,op)===x?" · 정지 중":""),x===vr)}).join("")+'</span></div>':'')+(C.lc?'<div class="lnlc"><button type="button" data-ln="p|lc" class="'+(op==="lc"?"stop":"")+'" aria-pressed="'+(LNK==="lc")+'">'+LNART.LC+'<span><b>'+LNX.lc[1]+'</b><small>'+(op==="lc"?"정지 중":"라인 전체 통신 · "+txt("lc"))+'</small></span>'+iss("lc")+'</button></div>':'')+'<div class="lnl'+(C.lc?"":" nolc")+(LNK==="lc"?" on":"")+'">'+ST0.map(one).join("")+'</div><div class="lnbar" style="margin-top:10px;justify-content:flex-start;align-items:center">'+C.side.map(function(k){return btn("p|"+k,esc(LNX[k][1])+" "+(op===k?"정지 중":txt(k)),LNK===k)}).join("")+'<span class="note">'+(mx?"빨간 숫자는 가장 많이 멈춘 공정입니다.":"이 기간에는 정지 기록이 없습니다.")+(oth?" 공정을 알 수 없는 설비 이름 "+oth+"건은 빠져 있습니다.":"")+(window.__fbAll&&window.__fbFrom&&!window.__fbAllDone&&rg0<runYmd(window.__fbFrom)?" 이전 기록을 불러오는 중입니다.":"")+'</span></div>');
+ guPanel(rows,gcOp(CM,OPEN));var s=LNK&&lnGet(LNK);if(!s){lnPut("lnst",'<div class="note" style="margin-top:8px">공정 그림을 누르면 그 공정의 정지 기록이 나오고, 바로 적을 수 있습니다.</div>');lnPut("lnfm","");return}
+ var mine=rows.filter(function(r){return lnR(r)===LNK&&guHit(r)}).sort(function(a,b){return lnKey(b)-lnKey(a)}),pc={},pn={},tm=0;
  mine.forEach(function(r){tm+=+r.min||0;var p=String(r.p&&r.p!=="-"?r.p:r.l&&r.l!=="-"?r.l:"").trim().replace(/\s+/g," ");if(!p)return;var q=p.replace(/\s/g,"").toUpperCase();pc[q]=(pc[q]||0)+1;if(!pn[q])pn[q]=p});
  var ks=Object.keys(pc).sort(function(a,b){return pc[b]-pc[a]}).slice(0,5),is=lnIss(LNK);
- lnPut("lnst",'<div class="lnd"><h3>'+esc(s[1])+' · '+lnLab()+' '+fmt(mine.length)+'회, '+lnMin(tm)+' 정지</h3>'
+ lnPut("lnst",'<div class="lnd"><h3>'+esc(s[1])+guT()+' · '+lnLab()+' '+fmt(mine.length)+'회, '+lnMin(tm)+' 정지</h3>'
   +(ks.length?'<div class="lntop">'+ks.map(function(q){return'<div><span>'+esc(pn[q])+'</span><i style="width:'+Math.max(2,pc[q]/pc[ks[0]]*100)+'%"></i><b>'+pc[q]+'회</b></div>'}).join("")+'</div>':'')
   +(mine.length?'<div class="tw"><table><tr><th>일자</th><th>시각</th><th class="n">분</th><th>위치</th><th>문제점</th><th>조치</th></tr>'+mine.slice(0,LNSH).map(function(r){return'<tr><td>'+dstr(r.d).slice(2)+'</td><td>'+(esc(r.t)||"-")+(r.n?" ~ "+esc(r.n):"")+'</td><td class="n">'+r.min+'</td><td>'+esc(r.l)+'</td><td>'+esc(r.p)+'</td><td>'+esc(r.a)+'</td></tr>'}).join("")+'</table></div>'+(mine.length>LNSH?'<button type="button" data-ln="more" style="margin-top:6px">더 보기 ('+(mine.length-LNSH)+'건)</button>':''):'<div class="note">이 기간에는 정지 기록이 없습니다.</div>')
   +'<div style="margin-top:10px"><b>특이 현상</b> '+(is.length?is.map(function(x){return'<div style="margin-top:4px"><a href="#ib-'+esc(x._id)+'" data-iss="go|'+esc(x._id)+'">'+esc(x.title||"특이 현상")+'</a> <span class="note">'+(x.st==="closed"?"종결":"추적 중")+' · '+(x.ev||[]).length+'회 발생</span></div>'}).join(""):'<span class="note">등록된 것이 없습니다.</span>')+'</div></div>');
  lnForm(s)}
 /* 입력 칸: 공정이나 정지 상태가 바뀔 때만 다시 그림 (입력 중인 글자를 지우지 않으려고) */
 function lnForm(s){var F=$("lnfm");if(!F)return;var md=RRO?"ro":!RDB||RLOAD?"load":OPEN&&OPEN.st?"open":"idle",key=s[0]+"|"+md+"|"+(md==="open"?OPEN.st:"");if(F.dataset.h===key)return;
- var keep={},same=F.dataset.h&&F.dataset.h.split("|")[0]===s[0];if(same)["lnd","lns","lne","lnloc","lnp","lnact"].forEach(function(i){keep[i]=gv(i)});F.dataset.h=key;
+ var keep={},same=F.dataset.h&&F.dataset.h.split("|")[0]===s[0];if(same)["lnd","lns","lne","lnn","lnloc","lnp","lnact"].forEach(function(i){keep[i]=gv(i)});F.dataset.h=key;
  if(md==="ro"||md==="load"){F.innerHTML='<div class="note" style="margin-top:8px">'+(md==="ro"?"보기 전용이라 기록할 수 없습니다.":"저장소에 연결 중…")+'</div>';return}
  F.innerHTML='<div class="lnf"><h3>'+esc(s[1])+'에 기록</h3>'
   +(md==="open"?'<div class="rbtn"><span class="badge stop">정지 중</span><b>'+esc(OPEN.eq||"설비 미입력")+' · '+hm(OPEN.st)+'부터</b><button type="button" class="pri" data-ln="end">다시 돌았음 (정지 종료)</button></div>':'')
   +'<div class="bar" style="margin:8px 0 0;align-items:flex-end"><label>위치<input id="lnloc" maxlength="80" style="width:150px"></label><label>문제점<input id="lnp" maxlength="160" list="lnpl" style="width:230px"></label><label>조치<input id="lnact" maxlength="160" style="width:180px"></label></div>'
   +'<datalist id="lnpl"></datalist>'
+  +'<div class="lnway"><b>다시 돌았으면</b><label>일자<input type="date" id="lnd" value="'+dkey(Date.now())+'" max="'+dkey(Date.now())+'"></label><label>멈춘 시각<input type="time" id="lns"></label><label>다시 돈 시각<input type="time" id="lne"></label><button type="button" data-ln="now">방금 돌았음</button><label>멈춘 시간(분)<input type="number" id="lnn" min="1" max="1440" inputmode="numeric" style="width:84px"></label><button type="button" class="pri" data-ln="save">정지 기록 저장</button><span class="note">멈춘 시각, 다시 돈 시각, 분 중에 <b>두 칸만</b> 넣으면 됩니다.</span></div>'
   +(md==="idle"?'<div class="lnway"><b>지금 막 멈췄으면</b><button type="button" class="pri" data-ln="start">지금 정지 시작</button></div>':'')
-  +'<div class="lnway"><b>이미 다시 돌았으면</b><label>일자<input type="date" id="lnd" value="'+dkey(Date.now())+'" max="'+dkey(Date.now())+'"></label><label>멈춘 시각<input type="time" id="lns"></label><label>다시 돈 시각<input type="time" id="lne"></label><button type="button" class="pri" data-ln="save">정지 기록 저장</button></div>'
   +'<div class="lnway"><b>이상한 현상이 있으면</b><button type="button" data-ln="iss">특이 현상 등록 (사진 가능)</button></div>'
   +'<div class="note" id="lnmsg" aria-live="polite">'+esc(LNM)+'</div></div>';LNM="";
  Object.keys(keep).forEach(function(i){var e=$(i);if(e&&keep[i])e.value=keep[i]});enh24(F);
- var o={};stopsOf(CM,num(dkey(Date.now()-365*864e5)),num(dkey(Date.now()))).forEach(function(r){if(lnOf(r.e)===s[0]&&r.p&&r.p!=="-"&&r.p.length<41)o[r.p]=(o[r.p]||0)+1});
- $("lnpl").innerHTML=Object.keys(o).sort(function(a,b){return o[b]-o[a]}).slice(0,12).map(function(p){return'<option value="'+esc(p)+'">'}).join("")}
+ var o={};stopsOf(CM,num(dkey(Date.now()-365*864e5)),num(dkey(Date.now()))).forEach(function(r){if(lnR(r)===s[0]&&r.p&&r.p!=="-"&&r.p.length<41)o[r.p]=(o[r.p]||0)+1});
+ if(LNU&&LNU!=="?"&&s[0]==="gift"&&!gv("lnloc"))$("lnloc").value=guName(LNU);guChips();$("lnpl").innerHTML=Object.keys(o).sort(function(a,b){return o[b]-o[a]}).slice(0,12).map(function(p){return'<option value="'+esc(p)+'">'}).join("")}
+/* 자정을 넘긴 정지를 끝난 날짜로 적었으면 시작한 날(전날)로 */
+function lnDay(d,s,e,n){if(!d||!e||!(s?s>e:n>(+e.slice(0,2))*60+ +e.slice(3,5)))return d;return mkMs(d,e)+864e5>Date.now()+18e5?dkey(mkMs(d,"12:00")-864e5):d}
 function lnSay(t){var m=$("lnmsg");if(m)m.textContent=t;else LNM=t}
 /* 아래 「정지 기록」 칸에 잠깐 옮겨 넣고 원래 저장 함수를 부름 → 중복·날짜 확인을 똑같이 거침 */
 async function lnVia(map,fn,ok){var old={},ids=Object.keys(map),bad=ids.filter(function(i){return!$(i)});if(bad.length){lnSay("정지 기록 칸을 아직 불러오지 못했습니다. 잠시 뒤 다시 누르세요.");return false}
@@ -2424,6 +2693,7 @@ document.addEventListener("click",async function(ev){var b=ev.target.closest&&ev
  if(k==="r"){LNSET=true;LNR=+p[1];LNSH=8;needOld(lnRange()[0]);lnPaint();lnFocus(b);return}
  if(k==="mv"){LNSET=true;lnMove(+p[1]);LNSH=8;needOld(lnRange()[0]);lnPaint();return}
  if(k==="v"){LNVC[CM]={v:p[1],t:Date.now()};try{localStorage.setItem("lnv"+CM,JSON.stringify(LNVC[CM]))}catch(e){}LNM="";lnPaint();lnFocus(b);return}
+ if(k==="now"){if($("lne")){$("lne").value=hm(Date.now());$("lnd").value=dkey(Date.now());$("lne").dispatchEvent(new Event("change",{bubbles:true}))}return}
  if(k==="b"){LNB=p[1];lnPaint();lnFocus(b);return}
  if(k==="more"){LNSH+=20;lnPaint();return}
  if(k==="p"){LNK=LNK===p[1]?null:p[1];LNSH=8;LNM="";lnPaint();lnFocus(b);var d=$("lnst");if(LNK&&d&&d.getBoundingClientRect().top>innerHeight-120)d.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});return}
@@ -2433,9 +2703,9 @@ document.addEventListener("click",async function(ev){var b=ev.target.closest&&ev
  try{
   if(k==="start"){if(OPEN)lnSay("이미 정지 중입니다.");else if(await lnVia({lq:s[2],ll:gv("lnloc"),lp:gv("lnp"),la2:gv("lnact"),lts:"",lcd:"0"},liveStart,function(m){return!m}))lnSay("정지를 시작했습니다. 다시 돌면 「정지 종료」를 누르세요.")}
   else if(k==="end"){if(OPEN){var pr=gv("lnp"),lc=gv("lnloc"),ac=gv("lnact"),mp={lte:""};if(lnOf(OPEN.eq)===s[0]){if(pr)mp.lp=pr;if(lc)mp.ll=lc;if(ac)mp.la2=ac}if(await lnVia(mp,liveEnd,function(m){return!m})){["lnp","lnloc","lnact"].forEach(function(i){if($(i))$(i).value=""});lnSay("정지를 종료하고 저장했습니다.")}}}
-  else if(k==="save"){if(!gv("lns")||!gv("lne")){lnSay("멈춘 시각과 다시 돈 시각을 넣으세요.");return}if(!gv("lnp")){lnSay("문제점을 적어 주세요.");return}
-   if(await lnVia({sxd:gv("lnd"),sxs:gv("lns"),sxe:gv("lne"),sxn:"",sxq:s[2],sxl:gv("lnloc"),sxp:gv("lnp"),sxa:gv("lnact"),sxcd:"0"},sxSave,function(m){return m.indexOf("저장했습니다")===0}))["lns","lne","lnp","lnloc","lnact"].forEach(function(i){if($(i))$(i).value=""})}
- }finally{LNBUSY=false;b.disabled=false}});
+  else if(k==="save"){if(["lns","lne","lnn"].filter(gv).length<2){lnSay("멈춘 시각, 다시 돈 시각, 멈춘 시간(분) 중 두 칸을 넣으세요.");return}if(!gv("lnp")&&GFT.indexOf(CM)<0){lnSay("문제점을 적어 주세요.");return}
+   if(await lnVia({sxd:lnDay(gv("lnd"),gv("lns"),gv("lne"),+gv("lnn")||0),sxs:gv("lns"),sxe:gv("lne"),sxn:gv("lnn"),sxq:s[2],sxl:gv("lnloc"),sxp:gv("lnp"),sxa:gv("lnact"),sxcd:"0"},sxSave,function(m){return m.indexOf("저장했습니다")===0}))["lns","lne","lnn","lnp","lnloc","lnact"].forEach(function(i){if($(i))$(i).value=""})}
+ }finally{LNBUSY=false;b.disabled=false;guChips()}});
 function lnFocus(b){if(!document.contains(b)){var n=document.querySelector('[data-ln="'+b.getAttribute("data-ln")+'"]');if(n)n.focus({preventScroll:true})}}
 (function(){var s=document.createElement("style");s.textContent=`.lnw svg text{fill:#fff;font:700 8px Consolas,monospace}.lnw{--ot:#2b3b4d;--f:#e9eef4;--cm:#0f8f86;--x0:#fbfdff;--x1:#b9c6d4;--x2:#4a5b6e;--x3:#cfe6f4;--x4:#7d8fa2;--x5:#aebccb;}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .lnw{--ot:#0a1119;--f:#b9c6d4;--cm:#3cc7bb;--x0:#dbe4ed;--x1:#8395a8;--x2:#46586c;--x3:#56758c;--x4:#c0ccd8;--x5:#92a4b6;}}:root[data-theme="dark"] .lnw{--ot:#0a1119;--f:#b9c6d4;--cm:#3cc7bb;--x0:#dbe4ed;--x1:#8395a8;--x2:#46586c;--x3:#56758c;--x4:#c0ccd8;--x5:#92a4b6;}.lnw .l_o{stroke:var(--ot);stroke-width:1.3;stroke-linejoin:round}.lnw .l_o2{stroke:var(--ot);stroke-width:.8;stroke-linejoin:round}.lnw .l_fr{fill:var(--f)}.lnw .l_tp{fill:var(--x0)}.lnw .l_sd{fill:var(--x1)}.lnw .l_dk{fill:var(--x2)}.lnw .l_gl{fill:var(--x3)}.lnw .l_sh{fill:#fff;opacity:.4}.lnw .l_ac{fill:#1767b5}.lnw .l_ca{fill:#d3a063}.lnw .l_pa{fill:#f7f3ea}.lnw .l_fi{fill:#d5ecfa}.lnw .l_rl{fill:#c3ced9}.lnw .l_t{fill:none;stroke:var(--ot);stroke-width:1.1;stroke-linecap:round}.lnw .l_t2{fill:none;stroke:#8794a3;stroke-width:.7}.lnw .l_web{fill:none;stroke:#2c7fd0;stroke-width:4}.lnw .l_web2{fill:none;stroke:#8fa4b8;stroke-width:3}.lnw .l_st{stroke:#2c7fd0;stroke-width:2;stroke-linecap:round}.lnw .l_pipe{fill:none;stroke:var(--x4);stroke-width:4;stroke-linejoin:round}.lnw .l_film{fill:none;stroke:#79bfe8;stroke-width:2.4}.lnw .l_rail{fill:none;stroke:#d9a520;stroke-width:2.2;stroke-linecap:round}.lnw .l_fence{fill:none;stroke:#d9a520;stroke-width:2;opacity:.75}.lnw .l_heat{fill:none;stroke:#ff8b5a;stroke-width:2;stroke-linecap:round}.lnw .l_hb{fill:none;stroke:var(--ot);stroke-width:9}.lnw .l_hs{fill:none;stroke:var(--x5);stroke-width:6.4}.lnw .l_rb{fill:#e9772a}.lnw .l_rd{fill:#c95f18}.lnw .l_ro{fill:none;stroke:var(--ot);stroke-width:22;stroke-linecap:round}.lnw .l_ri{fill:none;stroke:#ee8233;stroke-width:19;stroke-linecap:round}.lnw .l_cable{fill:none;stroke:#27333f;stroke-width:3}.lnw .l_c{stroke:var(--mute);stroke-width:2.5}.lnw .l_bus{fill:none;stroke:var(--cm);stroke-width:2.6}.lnw .l_nod{fill:var(--cm);stroke:var(--card);stroke-width:1.2}
 .lnw h3{margin:0 0 8px;font-size:15px}.lnbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}.lnbar>span:not(.note){display:flex;gap:6px}
@@ -2446,7 +2716,7 @@ function lnFocus(b){if(!document.contains(b)){var n=document.querySelector('[dat
 .lnl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:12px;max-width:940px;margin:0 auto}.lnl button{position:relative;padding:6px 0 8px;border:0;border-radius:10px;background:none;text-align:center;min-width:0}
 .lnl svg{display:block;width:100%;height:auto;overflow:visible}.lnl b{display:block;font-size:14px;word-break:keep-all}.lnl small{font-size:13px;color:var(--mute)}.lnl .top small{color:var(--bad);font-weight:700}
 .lnl.on .l_bus{stroke-width:5}.lnl:not(.nolc) button:nth-child(4n+1):not(:nth-last-child(-n+4))::before{content:"";position:absolute;left:0;top:12px;height:calc(100% + 12px);border-left:3px solid var(--cm)}
-.lnw .stop{box-shadow:inset 0 0 0 3px var(--bad)!important}.lnw .stop small{color:var(--bad);font-weight:700}.lniss{position:absolute;right:4px;top:18px;font-style:normal;font-size:12px;font-weight:700;padding:1px 7px;border-radius:9px;background:var(--warn);color:var(--card)}.lnlc .lniss{top:-9px;right:8px}
+.lnl .off svg{opacity:.35}.lnw .stop{box-shadow:inset 0 0 0 3px var(--bad)!important}.lnw .stop small{color:var(--bad);font-weight:700}.lniss{position:absolute;right:4px;top:18px;font-style:normal;font-size:12px;font-weight:700;padding:1px 7px;border-radius:9px;background:var(--warn);color:var(--card)}.lnlc .lniss{top:-9px;right:8px}
 .lnd,.lnf{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.lntop{margin-bottom:10px;max-width:620px}.lntop div{display:grid;grid-template-columns:minmax(0,11em) 1fr 3.5em;gap:10px;align-items:center;padding:2px 0}.lntop i{height:9px;border-radius:0 4px 4px 0;background:var(--accent)}.lntop b{text-align:right;font-weight:600}
 .lnway{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;margin-top:12px}.lnway>b{flex:0 0 9.5em;align-self:center;font-size:13px}.lnway label{display:grid;gap:3px;font-size:12px;color:var(--mute)}
 @media(max-width:560px){.lndt{gap:4px}.lndt button{min-width:38px;padding:6px 4px}.lndt input{padding-inline:4px;font-size:13px}.lnl b{font-size:11px;letter-spacing:-.03em}.lnl small{font-size:11px}.lniss{font-size:10px;padding:0 4px;top:4px;right:1px}.lnway>b{flex-basis:100%}.lnl button::before{top:8px!important}.lnlc button::after{height:10px}}`;document.head.appendChild(s)})();
@@ -2647,9 +2917,9 @@ var RDB=null,RUN=null,RUNS=[],RMODE="",RLOAD=true,RRO=/[?&]view=1(&|$)/.test(loc
 var US=null,DC={},ELOG=[],EDSHOW=100,EDQ="",EDM=-1,EDC="";
 /* 수정 이력(edit_log): 모든 추가·수정·삭제를 언제·무엇을·어떤 값에서 어떤 값으로 바꿨는지 따로 쌓음 */
 var EDCOL={run_cur:"생산 진행",runs_log:"생산 기록",stops_log:"정지 기록",run_open:"정지 중",speed_log:"속도 조정",maint:"정비 일정",pm_log:"예방정비",part_stock:"부품 재고",part_changes:"부품 교체",part_cycles:"부품 교체 주기",parts:"부품",hours:"가동시간",crew:"근무자",daily_reports:"일일현황보고",gift_events:"선물포장기",work_reports:"작업일보 입력"};
-var EDF={item:"제품",recipe:"레시피",note:"메모",plan:"계획",rate:"시간당",start:"시작",end:"종료",stops:"정지 구간",adj:"실적 보정",produced:"생산량",actual:"실적",stopMin:"정지(분)",gjk:"점검 확인",date:"일자",st:"시작",en:"종료",sMs:"시작",eMs:"종료",min:"분",eq:"설비",loc:"위치",prob:"문제점",act:"조치",from:"시작일",to:"종료일",spd:"속도",loss:"손실(분)",cause:"원인",ex:"가동률 제외",qty:"수량",used:"중고 수량",no:"부품번호",mi:"호기",det:"상세 내용",spc:"특이사항",imgs:"사진",wmi:"호기",pdfs:"체크리스트 PDF",hrs:"누적 가동시간",proc:"공정",chg:"속도 변경"};
+var EDF={item:"제품",recipe:"레시피",note:"메모",plan:"계획",rate:"시간당",start:"시작",end:"종료",stops:"정지 구간",adj:"실적 보정",produced:"생산량",actual:"실적",stopMin:"정지(분)",gjk:"점검 확인",date:"일자",st:"시작",en:"종료",sMs:"시작",eMs:"종료",min:"분",eq:"설비",loc:"위치",prob:"문제점",act:"조치",from:"시작일",to:"종료일",spd:"속도",loss:"손실(분)",cause:"원인",ex:"가동률 제외",qty:"수량",used:"중고 수량",no:"부품번호",mi:"호기",det:"상세 내용",spc:"특이사항",imgs:"사진",wmi:"호기",pdfs:"체크리스트 PDF",hrs:"누적 가동시간",proc:"공정",list:"Unit 목록",chg:"속도 변경"};
 var EDSKIP={byN:1,ebyN:1,eat:1,ts:1,_id:1,_mi:1,qts:1,mc:1,sMs:1,eMs:1};
-function edVal(k,v){if(k==="pdfs"&&Array.isArray(v))return v.map(function(p){return p.n}).join(", ")||"-";if(k==="imgs"&&Array.isArray(v))return v.length+"장";if(k==="wmi"&&v!=null)return wmNm(v);if(v==null||v==="")return"-";if(typeof v==="number"&&v>1e12){var d=new Date(v);return(d.getMonth()+1)+"/"+d.getDate()+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
+function edVal(k,v){if(k==="list"&&Array.isArray(v))return v.map(function(u){return u.n+(u.w?"("+u.w+")":"")+(u.m===0?" A만":u.m===1?" B만":"")}).join(" → ").slice(0,400)||"-";if(k==="pdfs"&&Array.isArray(v))return v.map(function(p){return p.n}).join(", ")||"-";if(k==="imgs"&&Array.isArray(v))return v.length+"장";if(k==="wmi"&&v!=null)return wmNm(v);if(v==null||v==="")return"-";if(typeof v==="number"&&v>1e12){var d=new Date(v);return(d.getMonth()+1)+"/"+d.getDate()+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
  if(k==="stops"&&Array.isArray(v))return v.length+"회";if(k==="chg"&&Array.isArray(v))return v.map(function(x){return fmt(x.from)+"→"+fmt(x.to)+" "+hm(x.at)}).join(", ")||"-";if(k==="adj"&&typeof v==="object")return v.q!=null?String(v.q):"있음";if(k==="mi"&&MC[v])return MC[v]+"호기";if(typeof v==="boolean")return v?"예":"아니오";
  var s=typeof v==="object"?JSON.stringify(v):String(v);return s.length>60?s.slice(0,60)+"…":s}
 function edDiff(a,b){var ch=[],ks={};Object.keys(a||{}).concat(Object.keys(b||{})).forEach(function(k){ks[k]=1});
@@ -2678,7 +2948,7 @@ function edFill(){var el=$("edl");if(!el)return;var q=EDQ.toLowerCase();
  if(!a.length){el.innerHTML='<div class="empty">'+(ELOG.length?'조건에 맞는 이력이 없습니다.':'아직 기록된 수정 이력이 없습니다. 이제부터 입력·수정·삭제하는 내용이 여기에 쌓입니다.')+'</div>';return}
  el.innerHTML='<div class="tw"><table><tr><th>시각</th><th>구분</th><th>대상</th><th>바뀐 내용</th></tr>'+a.slice(0,EDSHOW).map(function(x){var o=EDOP[x.op]||[x.op,"var(--mute)"],d=new Date(x.at);
   var ch=x.op==="edit"?(x.ch||[]).map(function(c){return'<div><span class="note">'+esc(c[0])+'</span> '+esc(c[1])+' → <b>'+esc(c[2])+'</b></div>'}).join(""):(x.op==="del"?'<span class="note">삭제됨</span>':'<span class="note">새로 입력</span>');
-  return'<tr><td style="white-space:nowrap">'+(d.getMonth()+1)+'/'+d.getDate()+' '+("0"+d.getHours()).slice(-2)+':'+("0"+d.getMinutes()).slice(-2)+'</td><td><span class="pill" style="color:'+o[1]+'">'+o[0]+'</span></td><td>'+esc(/^wm_/.test(x.id||"")?"주간정비":EDCOL[x.col]||x.col)+(x.mi>=0&&MC[x.mi]?' · '+MC[x.mi]+'호기':'')+(x.day?' · '+esc(x.day):'')+(x.what?'<div class="note">'+esc(x.what)+'</div>':'')+'</td><td>'+ch+'</td></tr>'}).join("")+'</table></div>'+(a.length>EDSHOW||ELOG.length>=EDLIM?'<div style="margin-top:8px"><button id="edmore">더 보기 ('+Math.min(EDSHOW,a.length)+(ELOG.length>=EDLIM?' / 이전 이력 더 불러오기':' / '+a.length)+')</button></div>':'');
+  return'<tr><td style="white-space:nowrap">'+(d.getMonth()+1)+'/'+d.getDate()+' '+("0"+d.getHours()).slice(-2)+':'+("0"+d.getMinutes()).slice(-2)+'</td><td><span class="pill" style="color:'+o[1]+'">'+o[0]+'</span></td><td>'+esc(/^wm_/.test(x.id||"")?"주간정비":/^unit_/.test(x.id||"")?"선물포장기 Unit":/^gc_/.test(x.id||"")?"선물포장기 원인":EDCOL[x.col]||x.col)+(x.mi>=0&&MC[x.mi]?' · '+MC[x.mi]+'호기':'')+(x.day?' · '+esc(x.day):'')+(x.what?'<div class="note">'+esc(x.what)+'</div>':'')+'</td><td>'+ch+'</td></tr>'}).join("")+'</table></div>'+(a.length>EDSHOW||ELOG.length>=EDLIM?'<div style="margin-top:8px"><button id="edmore">더 보기 ('+Math.min(EDSHOW,a.length)+(ELOG.length>=EDLIM?' / 이전 이력 더 불러오기':' / '+a.length)+')</button></div>':'');
  var mb=$("edmore");if(mb)mb.onclick=function(){EDSHOW+=100;if(EDSHOW>ELOG.length&&ELOG.length>=EDLIM){EDLIM+=300;edSub()}else edFill()}}
 /* 수정 이력은 최근 것부터 EDLIM건만 불러오고, '더 보기'로 늘림 (읽기 횟수 절약) */
 var EDLIM=200,EDUN=null;
@@ -2804,7 +3074,7 @@ function editBox(title,fields,save){
  d.addEventListener("click",function(e){if(e.target===d)close()});
  $("ecan").onclick=close;
  $("esav").onclick=async function(){var vals=fields.map(function(f,i){return $("ef"+i).value.trim()});var er=await save(vals);if(er){$("emsg").textContent=er;return}close()};
- var f0=$("ef0");if(f0)f0.focus();
+ guChips();var f0=$("ef0");if(f0)f0.focus();
 }
 function fixRunStops(mi,oa,ob,na,nb,sid){var r=RUNMAP[MC[mi]];if(!r||!r.stops)return Promise.resolve();var c=JSON.parse(JSON.stringify(r)),k=c.stops.findIndex(function(x){return x[0]===oa&&x[1]===ob});if(k<0){if(na==null||!(na>=r.start)||c.stops.some(function(x){return x[0]===na&&x[1]===nb}))return Promise.resolve();c.stops.push([na,nb])}else if(na==null){if(SLOGALL.some(function(x){return x.mi===mi&&x._id!==sid&&x.sMs===oa&&x.eMs===ob}))return Promise.resolve();c.stops.splice(k,1)}else c.stops[k]=[na,nb];return runStaleChk(MC[mi],r.start).then(function(z){if(!z)return RDB.doc("run_cur/"+MC[mi]).set(runClean(c))})}
 /* 끝난 생산의 정지 시간(stopMin)을 정지 기록에서 처음부터 다시 합산 (더하고 빼면 반영된 적 없는 기록을 지울 때 0분이 됨). bef = 바뀌기 전 정지 목록, oldId = 빼야 할 기록, a~b = 새로 넣은 구간(없으면 null) */
@@ -2836,7 +3106,7 @@ function editDone(id){
 }
 function editStop(id){
  var x=SLOGALL.filter(function(r){return r._id===id})[0];if(!x||RRO)return;
- editBox("정지 기록 수정 · "+(x.mc||""),[{l:"일자",t:"date",v:x.date},{l:"멈춘 시각",t:"time",v:x.st},{l:"다시 돈 시각",t:"time",v:x.en},{l:"설비",v:x.eq,list:"eql"},{l:"위치",v:x.loc},{l:"문제점",v:x.prob,list:"cauL"},{l:"조치",v:x.act},{l:"코드 (비우면 자동 추천 "+scSug(x)+" "+scName(scSug(x))+")",opts:[""].concat(SCODE.map(function(c){return c[0]+" "+c[1]})),v:x.code?x.code+" "+scName(+x.code):""}],async function(v){
+ GUM=x.mi;editBox("정지 기록 수정 · "+(x.mc||""),[{l:"일자",t:"date",v:x.date},{l:"멈춘 시각",t:"time",v:x.st},{l:"다시 돈 시각",t:"time",v:x.en},{l:"설비",v:x.eq,list:"eql"},{l:"위치",v:x.loc},{l:"문제점",v:x.prob,list:"cauL"},{l:"조치",v:x.act},{l:"코드 (비우면 자동 추천 "+scSug(x)+" "+scName(scSug(x))+")",opts:[""].concat(SCODE.map(function(c){return c[0]+" "+c[1]})),v:x.code?x.code+" "+scName(+x.code):""}],async function(v){
   if(!v[0]||!v[1]||!v[2])return"일자, 시작, 종료 시각을 입력하세요.";if(!v[3])return"설비를 입력하세요.";
   var a=mkMs(v[0],v[1]),b=mkMs(v[0],v[2]);if(b<=a)b+=86400000;
   if(v[0]===x.date&&x.sMs&&x.st){if(v[1]===x.st){var off=Math.round((x.sMs-mkMs(x.date,x.st))/86400000)*86400000;a+=off;b+=off}
@@ -2878,7 +3148,7 @@ function rChart(r,c,now){
 function monPaint(){
  var A=$("monA"),B=$("monB");if(!A||!B)return;var now=Date.now(),td=dkey(now),a="",b="",i,n=0;
  function dot(i){return'<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+cv(i)+';margin-right:7px"></i>'}
- for(i=0;i<6;i++){var op=OPENMAP[MC[i]];if(op){n++;a+='<div class="mrow bad"><b>'+dot(i)+MC[i]+'호기 정지 중</b><span>'+esc([op.eq,op.loc,op.prob].filter(function(x){return x&&x!=="-"}).join(" · ")||"정지 사유 미입력")+'</span><small>'+hm(op.st)+' 시작 · '+dur(now-op.st)+' 경과</small></div>'}}
+ for(i=0;i<6;i++){var op=gcOp(i,OPENMAP[MC[i]]);if(op){n++;a+='<div class="mrow bad"><b>'+dot(i)+MC[i]+'호기 정지 중</b><span>'+esc([op.eq,op.loc,op.prob].filter(function(x){return x&&x!=="-"}).join(" · ")||"정지 사유 미입력")+'</span><small>'+hm(op.st)+' 시작 · '+dur(now-op.st)+' 경과</small></div>'}}
  MAINT.slice().sort(function(p,q){return p.from<q.from?-1:1}).forEach(function(x){
   var on=x.from<=td&&td<=x.to,soon=x.from>td&&x.from<=dkey(now+7*86400000);if(!on&&!soon)return;n++;
   a+='<div class="mrow '+(on?"mt":"")+'"><b>'+dot(x.mi)+MC[x.mi]+'호기 '+(on?"정비 중":"정비 예정")+'</b><span>'+esc(x.note||"정비")+'</span><small>'+mdt(x.from)+' ~ '+mdt(x.to)+'</small></div>'});
@@ -2974,10 +3244,10 @@ async function runInit(){
   RDB=stampDb(RDB);
   edSub();
   try{if(/[?&]view=1(&|$)/.test(location.search))RRO=true}catch(e){}
-  RDB.collection("run_cur").onSnapshot(function(sn){clearTimeout(tm);RLOAD=false;RUNMAP={};sn.docs.forEach(function(x){var d=x.data();if(d&&d.start&&d.plan&&d.rate)RUNMAP[x.id]=Object.assign({},d,{_mi:MC.indexOf(x.id)})});RMODE="";runPaint();trFill();SMODE="";stopPaint();asofPaint()},function(){RLOAD=false;RMODE="";runPaint()});
+  RDB.collection("run_cur").onSnapshot(function(sn){clearTimeout(tm);RLOAD=false;RUNMAP={};sn.docs.forEach(function(x){var d=x.data();if(d&&d.start&&d.plan&&d.rate)RUNMAP[x.id]=Object.assign({},d,{_mi:MC.indexOf(x.id)})});RMODE="";runPaint();trFill();SMODE="";stopPaint();asofPaint();var gc=$("giftcard");if(gc)gc.innerHTML=giftBody()},function(){RLOAD=false;RMODE="";runPaint()});
   try{DL=await claude.use("downloads");if(DL)["xls","xlsAll","runsX","appX","lpx","stx","gfx"].forEach(function(id){var e=$(id);if(e)e.style.display="inline-flex"})}catch(e){}
   RDB.collection("run_open").onSnapshot(function(sn){OPENMAP={};sn.docs.forEach(function(x){var d=x.data();if(d&&d.st)OPENMAP[x.id]=d});SMODE="";runPaint();stopPaint()},function(){});
-  RDB.collection("crew").onSnapshot(function(sn){CREW={};LEAD={};MATC=[];PREP={};ISS=[];DPA={};WPL={};WML=[];DPREADY=1;sn.docs.forEach(function(x){var d=x.data();if(x.id.indexOf("iss_")===0){if(d&&d.kind==="iss")ISS.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("dpa_")===0){if(d&&d.kind==="dpa")DPA[x.id.slice(4)]=d;return}if(x.id.indexOf("wm_")===0){if(d&&d.kind==="wm"&&d.from)WML.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("wp_")===0){if(d&&d.kind==="wp")WPL[x.id.slice(3)]=d;return}if(x.id.indexOf("mat_")===0){if(d)MATC.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("prep_")===0){if(d&&d.item)PREP[x.id.slice(5)]=d;return}if(!d||!d.date)return;if(x.id.indexOf("lead_")===0)LEAD[d.date]=d.lead||{};else if(d.mi!=null)CREW[x.id]=d});try{prepSweep()}catch(e){}crewLive();mcLive();issPaint();dpPaint();wkPaint();wpLine();wvPaint();wmPaint()},function(){});
+  RDB.collection("crew").onSnapshot(function(sn){CREW={};LEAD={};MATC=[];PREP={};ISS=[];DPA={};WPL={};WML=[];DPREADY=1;GUC=null;GUCT=0;GCM={};sn.docs.forEach(function(x){var d=x.data();if(x.id.indexOf("gc_")===0){if(d&&d.kind==="gc"&&d.st)GCM[x.id.slice(3)]=d;return}if(x.id.indexOf("unit_")===0){if(x.id==="unit_gift"&&d&&Array.isArray(d.list)){GUC=d.list;GUCT=d.ts||1}return}if(x.id.indexOf("iss_")===0){if(d&&d.kind==="iss")ISS.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("dpa_")===0){if(d&&d.kind==="dpa")DPA[x.id.slice(4)]=d;return}if(x.id.indexOf("wm_")===0){if(d&&d.kind==="wm"&&d.from)WML.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("wp_")===0){if(d&&d.kind==="wp")WPL[x.id.slice(3)]=d;return}if(x.id.indexOf("mat_")===0){if(d)MATC.push(Object.assign({},d,{_id:x.id}));return}if(x.id.indexOf("prep_")===0){if(d&&d.item)PREP[x.id.slice(5)]=d;return}if(!d||!d.date)return;if(x.id.indexOf("lead_")===0)LEAD[d.date]=d.lead||{};else if(d.mi!=null)CREW[x.id]=d});try{prepSweep()}catch(e){}crewLive();mcLive();issPaint();dpPaint();wkPaint();wpLine();wvPaint();wmPaint();try{lnPaint();guChips();gcLive()}catch(e){}},function(){});
   RDB.collection("work_reports").onSnapshot(function(sn){WRP={};sn.docs.forEach(function(x){var d=x.data();if(d)WRP[x.id]=d});wrLoad(false)},function(){});
   RDB.collection("daily_reports").onSnapshot(function(sn){DRP={};sn.docs.forEach(function(x){var d=x.data();if(d)DRP[x.id]=d})},function(){});
   RDB.collection("gift_events").onSnapshot(function(sn){GEV=sn.docs.map(function(x){return Object.assign({},x.data()||{},{_id:x.id})}).filter(function(x){return x.date&&x.mi!=null});stopsLive()},function(){});
@@ -3039,7 +3309,7 @@ document.addEventListener("change",function(e){var t=e.target;if(t&&t.dataset&&t
 /* 생산이 자정을 넘겨 다음날 끝나면, 그 생산 중 정지는 생산 시작한 날 일자로 남김 */
 function runDay(mi,ms){var rs=[],c=RUNMAP[MC[mi]];if(c&&c.start)rs.push([c.start,Infinity]);RUNSALL.forEach(function(r){if(r.mi===mi&&r.start&&r.end)rs.push([r.start,r.end])});
  for(var k=0;k<rs.length;k++)if(ms>=rs[k][0]&&ms<=rs[k][1])return dkey(rs[k][0]);return dkey(ms)}
-function sRec(sMs,eMs,f){var m=Math.max(1,Math.round((eMs-sMs)/60000));return{date:runDay(CM,sMs),st:hm(sMs),en:hm(eMs),sMs:sMs,eMs:eMs,min:m,eq:f.eq||"-",loc:f.loc||"-",prob:f.prob||"",act:f.act||"",code:f.code||0,mc:MC[CM]+"호기",mi:CM,ts:Date.now()}}
+function sRec(sMs,eMs,f){f=gcMerge(CM,sMs,f);var m=Math.max(1,Math.round((eMs-sMs)/60000));return{date:runDay(CM,sMs),st:hm(sMs),en:hm(eMs),sMs:sMs,eMs:eMs,min:m,eq:f.eq||"-",loc:f.loc||"-",prob:f.prob||"",act:f.act||"",code:f.code||0,mc:MC[CM]+"호기",mi:CM,ts:Date.now()}}
 function runAddStop(a,b){
  if(!RUN||RRO||a<RUN.start)return Promise.resolve();
  var r=JSON.parse(JSON.stringify(RUN)),open=(r.stops||[]).filter(function(s){return s[1]==null});
@@ -3177,7 +3447,7 @@ function sxPrev(){var el=$("sxpv");if(!el)return;var c=sxCalc();
  var o=sxDup(a,b);if(o.length){var sm=o.some(function(x){return sxSame(a,b,x)});h+='<div style="color:var(--warn);margin-top:4px"><b>'+(sm?'같은 시각의 정지가 이미 있습니다':'시간이 겹치는 정지가 이미 있습니다')+'</b> — 같은 정지면 저장하지 마세요.<br>'+o.slice(0,3).map(function(x){return'· '+esc(sxDupTxt(x))}).join("<br>")+'</div>'}
  el.style.borderLeftColor=o.length?"var(--warn)":nt||c.sh?"var(--bad)":"var(--accent)";el.innerHTML=h}
 /* 설비별 자주 적은 문제점 버튼 */
-function sxChips(pre,box){var el=$(box);if(!el)return;var eq=gv(pre+"q"),lo=Date.now()-120*864e5,o={},nm={};
+function sxChips(pre,box){guChips();var el=$(box);if(!el)return;var eq=gv(pre+"q"),lo=Date.now()-120*864e5,o={},nm={};
  SLOGALL.forEach(function(x){if(x.mi!==CM||!x.prob||(x.sMs||0)<lo)return;if(eq&&x.eq!==eq)return;var p=String(x.prob).trim().replace(/\s+/g," ");if(!p||p.length>40)return;var k=p.replace(/\s/g,"");o[k]=(o[k]||0)+1;if(!nm[k])nm[k]=p});
  var ks=Object.keys(o).filter(function(k){return o[k]>=2}).sort(function(p,q){return o[q]-o[p]}).slice(0,8);
  el.innerHTML=ks.length?'<span class="note" style="margin-right:4px">'+(eq?esc(eq)+'에서 자주 적은 문제점':'자주 적은 문제점')+'</span>'+ks.map(function(k){return'<button type="button" data-sxp="'+pre+'p" style="padding:2px 8px;font-size:12px;margin:2px">'+esc(nm[k])+'</button>'}).join(""):''}
@@ -3194,7 +3464,7 @@ async function sxSave(){
  if(!RDB||RRO)return;
  if(c.err!=null){say(c.err||"멈춘 시각, 다시 돈 시각, 멈춘 시간(분) 중 두 칸을 넣으세요.");return}
  if(!f.eq){say("설비를 입력하세요.");return}
- if(!f.prob){say("문제점을 입력하거나 아래 버튼에서 고르세요.");return}
+ if(!f.prob&&!(GFT.indexOf(CM)>=0&&gfPart({m:CM,e:f.eq,l:f.loc||"",p:"",sMs:c.a}))){say("문제점을 입력하거나 아래 버튼에서 고르세요.");return}
  var a=c.a,b=c.b,mn=Math.round((b-a)/6e4),line=sxDay(a)+" "+hm(a)+" ~ "+(dkey(b)!==dkey(a)?"다음 날 ":"")+hm(b)+" · "+mn+"분";
  if(!longOk(a,b,gv("sxn"))){say("저장하지 않았습니다. 시각과 멈춘 시간(분)을 확인하세요.");return}
  var o=sxDup(a,b);
@@ -3208,7 +3478,7 @@ async function sxSave(){
  catch(x){say("저장하지 못했습니다. 쓰기 권한을 확인하세요.")}}
 
 function stopPaint(){
- ctx();try{lnPaint()}catch(e){}var body=$("stopbody");if(!body)return;
+ ctx();try{lnPaint()}catch(e){}try{gcLive()}catch(e){}var body=$("stopbody");if(!body)return;
  var mode=RLOAD?"load":RRO?"ro":OPEN?"open":"idle";
  if(SMODE!==mode){SMODE=mode;var dl='<datalist id="eql">'+eqNames().map(function(x){return'<option value="'+esc(x)+'">'}).join("")+'</datalist>';
   var live=mode==="load"?'<div class="note">저장소에 연결 중…</div>':mode==="ro"?'<div class="note">읽기 전용입니다. 입력하려면 편집 권한이 필요합니다.</div>':
