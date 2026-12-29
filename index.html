@@ -2,6 +2,10 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="portal-build" content="20261229163719">
+<meta name="portal-build" content="20261229163653">
+<meta name="portal-build" content="20261229163623">
+<meta name="portal-build" content="20261229163402">
 <meta name="portal-build" content="20261229160240">
 <meta name="portal-build" content="20261229145038">
 <meta name="portal-build" content="20261229131133">
@@ -1161,7 +1165,7 @@ function guPanel(rows,opn){if(!$("lnun"))return;if(LNK!=="gift"||GFT.indexOf(CM)
  rows.forEach(function(r){if(lnR(r)!=="gift")return;var a=A[guId(r)]=A[guId(r)]||{n:0,m:0};a.n++;a.m+=+r.min||0});
  var val=function(k){return A[k]?A[k][LNB]:0},txt=function(k){return LNB==="n"?fmt(val(k))+"회":lnMin(val(k))};L.forEach(function(u){mx=Math.max(mx,val(u.id))});
  lnPut("lnun",'<div class="lnd"><div class="lnbar" style="align-items:center"><h3 style="margin:0">선물포장기 Unit · '+lnLab()+'</h3>'+(RRO?'':'<button type="button" data-gu="edit">Unit 나누기 · 수정</button>')+'</div><div class="lnl nolc" style="margin-top:10px">'
- +L.map(function(u){var k=u.id,S=LNART.S;return'<button type="button" data-gu="u|'+esc(k)+'" aria-pressed="'+(LNU===k)+'" class="'+(on===k?"stop":val(k)&&val(k)===mx?"top":"")+'"><svg viewBox="0 -26 240 238" aria-hidden="true"><path class="l_c" d="M0 208H240"/>'+(S["u_"+k]||S.u_et)+'</svg><b>'+esc(u.n)+'</b><small>'+(on===k?"정지 중":txt(k))+'</small></button>'}).join("")
+ +L.map(function(u){var k=u.id,S=LNART.S;return'<button type="button" data-gu="u|'+esc(k)+'" aria-pressed="'+(LNU===k)+'" class="'+(on===k?"stop":val(k)&&val(k)===mx?"top":"")+'"><svg viewBox="0 -26 240 238" aria-hidden="true"><path class="l_c" d="M-.5 208H240.5"/>'+(S["u_"+k]||S.u_et)+'</svg><b>'+esc(u.n)+'</b><small>'+(on===k?"정지 중":txt(k))+'</small></button>'}).join("")
  +'</div><div class="lnbar" style="margin-top:10px;justify-content:flex-start;align-items:center"><button type="button" data-gu="u|?" aria-pressed="'+(LNU==="?")+'">Unit '+GUQ+' '+(on==="?"?"정지 중":txt("?"))+'</button><span class="note">'+(mx?"빨간 숫자는 가장 많이 멈춘 Unit입니다. ":"")+'Unit을 누르면 그 Unit의 정지만 보이고, 기록할 때 위치에 들어갑니다.</span></div></div>')}
 /* 위치 칸 아래 Unit 버튼 */
 function guChip(id,cls,eq,m){var el=$(id);if(!el)return;var bar=el.closest(".bar")||el.closest("label"),b=bar.nextElementSibling;if(!b||!b.classList.contains("guc")){b=document.createElement("div");b.className="guc";bar.parentNode.insertBefore(b,bar.nextSibling)}
@@ -2380,7 +2384,7 @@ const reel=(x,y,r,c='pa')=>`<circle class="l_o l_sd" cx="${x+5}" cy="${y-3}" r="
 const pack=(x,y,k='')=>`<path class="l_o2" fill="#1c5fa8" d="M${x+9} ${y-19}l4-2.5v19l-4 2.5Z"/><path class="l_o2" fill="#f4f8fc" d="M${x} ${y-19}l4-2.5h9l-4 2.5Z"/><rect class="l_o2" x="${x}" y="${y-19}" width="9" height="19" fill="#fff"/><path fill="#2c7fd0" d="M${x+.5} ${y-9}q4-4 8 0v8.5h-8Z"/>${k==='s'?`<path d="M${x+11} ${y-17}v13" stroke="#fff" stroke-width="1.8"/>`:''}${k==='c'?`<rect class="l_o2" x="${x+3}" y="${y-24}" width="6" height="4" fill="#e5483b"/>`:''}`;
 const tray=(x,y,f)=>T([0,1,2,3],i=>pack(x+2+i*9.5,y-2))+`<path class="l_o2" fill="#a97a45" d="M${x+42} ${y-9}l5-3v9l-5 3Z"/><rect class="l_o2" x="${x}" y="${y-9}" width="42" height="9" fill="#d3a063"/>`+(f?`<path d="M${x-1} ${y+.5}V${y-20}l5-3.5h43v20.5l-5 3.5Z" fill="#cfeaff" fill-opacity=".38" stroke="#7fb4d8"/><path d="M${x+5} ${y-4}l9-14" stroke="#fff" stroke-width="2.4" opacity=".8"/>`:'');
 const tr2=(x,y)=>`<path class="l_o2" fill="#c08d50" d="M${x} ${y-11}l5-3h26l-5 3Z"/><path class="l_o2" fill="#8f6536" d="M${x+26} ${y-11}l5-3v11l-5 3Z"/><rect class="l_o2" x="${x}" y="${y-11}" width="26" height="11" fill="#d3a063"/><path fill="#2c7fd0" d="M${x+1} ${y-10}h24v4h-24Z"/><path stroke="#fff" d="M${x+7} ${y-10}v4M${x+13} ${y-10}v4M${x+19} ${y-10}v4"/>`;
-const belt=(a,b,y=172)=>`<path class="l_o l_dk" d="M${a} ${y}h${b-a}v7h${a-b}Z"/>${T([...Array(Math.max(1,Math.floor((b-a)/11))).keys()],i=>`<circle class="l_rl" cx="${a+6+i*11}" cy="${y+3.5}" r="2.1"/>`)}`;
+const belt=(a,b,y=172)=>{const p=a>0?a:-.6,q=b<240?b:240.6,R=[];for(let x=6;x<240;x+=12)if(x>a+3&&x<b-3)R.push(x);return`<path class="l_dk" d="M${p} ${y}H${q}v7H${p}Z"/><path class="l_o" style="fill:none" d="M${p} ${y}H${q}${b<240?'v7':'m0 7'}H${p}${a>0?'v-7':''}"/>${T(R,x=>`<circle class="l_rl" cx="${x}" cy="${y+3.5}" r="2.1"/>`)}`};
 const legs=a=>T(a,x=>`<path class="l_o l_fr" d="M${x} 179h5v25h-5Z"/><path class="l_o l_dk" d="M${x-2} 204h9v3h-9Z"/>`);
 const S={
 fill:`${box(8,122,60,78)}${win(13,128,50,56)}${reel(29,146,13)}${reel(47,167,13)}<path class="l_web" d="M41 141L58 126V104L84 40"/>${shine(13,128,50,56)}${vent(16,189,20,2)}${feet(8,60)}
@@ -2389,46 +2393,46 @@ ${box(74,70,76,130,14)}${box(90,26,40,44,10)}<circle class="l_o l_gl" cx="110" c
 ${win(80,80,30,76)}<path class="l_web" d="M95 82V128" style="stroke-width:7"/><rect class="l_o2 l_sd" x="86" y="100" width="18" height="6"/><rect class="l_o2 l_sd" x="86" y="116" width="18" height="6"/><rect class="l_o2 l_dk" x="85" y="130" width="8" height="12"/><rect class="l_o2 l_dk" x="97" y="130" width="8" height="12"/>${pack(90,154)}${shine(80,80,30,76)}
 ${hmi(120,84)}<rect class="l_ac" x="116" y="112" width="30" height="5"/>${vent(118,126,26,5)}<rect class="l_o2 l_fr" x="116" y="152" width="30" height="40"/><path class="l_t" d="M121 168v8"/><path class="l_t" d="M80 164h30M80 190h30"/>${feet(74,76)}
 ${box(156,118,50,82)}${win(161,124,40,34)}<circle class="l_o l_sd" cx="181" cy="141" r="13"/>${T([0,60,120],a=>`<path class="l_t" d="M168 141h26" transform="rotate(${a} 181 141)"/>`)}<circle class="l_o l_dk" cx="181" cy="141" r="4"/>${shine(161,124,40,34)}${vent(162,184,38,3)}${feet(156,50)}
-${belt(196,240)}${legs([224])}${pack(206,172)}${pack(224,172)}${lamp(158,86)}`,
-print:`${belt(0,240)}${legs([14,222])}
+${belt(212,240)}${legs([237.5])}${pack(224,172)}${lamp(158,86)}`,
+print:`${belt(0,240)}${legs([-2.5,237.5])}
 <path class="l_o l_fr" d="M40 112h8v92h-8ZM118 112h8v92h-8Z"/><path class="l_o l_dk" d="M34 203h20v4H34ZM112 203h20v4h-20ZM40 188h86v5H40Z"/>
 ${box(30,34,104,84,14)}${win(40,44,50,34)}<path fill="#0f3d6b" d="M43 47h44v28H43Z"/><path d="M48 54h20M48 60h30" stroke="#7fd0f2" stroke-width="2"/><text x="47" y="72" font-size="8.5" font-weight="700" fill="#fff" font-family="monospace">26.12.28</text>
 ${T([0,1,2],a=>T([0,1,2],b=>`<rect class="l_o2 l_dk" x="${98+a*10}" y="${46+b*9}" width="7" height="6" rx="1"/>`))}<rect class="l_o2" x="98" y="74" width="12" height="6" rx="1" fill="#35b36b"/><rect class="l_o2" x="114" y="74" width="11" height="6" rx="1" fill="#e5483b"/>
 <rect class="l_ac" x="40" y="86" width="86" height="5"/><circle class="l_o l_dk" cx="50" cy="104" r="6"/><circle class="l_o" cx="50" cy="104" r="3" fill="#2c7fd0"/><circle class="l_o l_dk" cx="68" cy="104" r="6"/><circle class="l_o" cx="68" cy="104" r="3" fill="#dfe6ee"/>${vent(86,98,38,4)}
 <path class="l_cable" style="stroke-width:5" d="M141 70Q176 58 176 98"/><path class="l_o l_fr" d="M196 78h7v94h-7Z"/><path class="l_o l_fr" d="M168 88h35v6h-35Z"/>
 <rect class="l_o l_dk" x="164" y="96" width="24" height="36" rx="3"/><rect class="l_o2 l_fr" x="168" y="102" width="16" height="12"/><path class="l_o l_sd" d="M169 132h14l-3 7h-8Z"/>${T([140,143.5,147],y=>`<circle cx="176" cy="${y}" r="1.2" fill="#17324d"/>`)}
-${T([4,28,52,76,100,124,148],x=>pack(x,172))}${T([171,206,226],x=>pack(x,172)+`<path d="M${x+2} 158h5M${x+2} 161h5" stroke="#17324d" stroke-width="1.5"/>`)}${lamp(120,4)}`,
-ocr:`${belt(0,240)}${legs([14,222])}
+${T([4,24,44,64,84,104,124,144],x=>pack(x,172))}${T([164,184,204,224],x=>pack(x,172)+`<path d="M${x+2} 158h5M${x+2} 161h5" stroke="#17324d" stroke-width="1.5"/>`)}${lamp(120,4)}`,
+ocr:`${belt(0,240)}${legs([-2.5,237.5])}
 <path class="l_o l_fr" d="M34 40h8v164h-8ZM138 40h8v164h-8Z"/><path class="l_o l_dk" d="M28 203h20v4H28ZM132 203h20v4h-20Z"/><path class="l_o l_tp" d="M28 32h124v9H28Z"/>
 <rect class="l_o l_fr" x="82" y="41" width="14" height="14"/><rect class="l_o l_dk" x="72" y="54" width="34" height="32" rx="3"/><rect x="76" y="59" width="26" height="4" fill="#1767b5"/><circle cx="100" cy="72" r="1.8" fill="#35b36b"/><path class="l_o l_sd" d="M78 86h22v9H78Z"/><ellipse class="l_o l_gl" cx="89" cy="95" rx="11" ry="3.4"/>
 <path d="M80 97L58 172H122L98 97Z" fill="#ffd95a" opacity=".32"/>
 <path class="l_o l_dk" d="M44 100l16 7-3 8-16-7ZM136 100l-16 7 3 8 16-7Z"/><path d="M58 107l-3 8M122 107l3 8" stroke="#ffe27a" stroke-width="3.5"/>
 <path class="l_cable" d="M106 66Q130 60 124 41"/>
-${T([4,26,62,85,108,154,176,198,220],x=>pack(x,172)+`<path d="M${x+2} 158h5M${x+2} 161h5" stroke="#17324d" stroke-width="1.5"/>`)}<path d="M80 154v-6h6M95 148h6v6M101 168v6h-6M86 174h-6v-6" fill="none" stroke="#e5483b" stroke-width="2"/>
+${T([4,24,44,64,84,104,124,144,164,184,204,224],x=>pack(x,172)+`<path d="M${x+2} 158h5M${x+2} 161h5" stroke="#17324d" stroke-width="1.5"/>`)}<path d="M80 154v-6h6M95 148h6v6M101 168v6h-6M86 174h-6v-6" fill="none" stroke="#e5483b" stroke-width="2"/>
 <path class="l_o l_fr" d="M190 118h8v56h-8Z"/>${box(158,46,70,72,10)}<rect class="l_o l_dk" x="163" y="51" width="60" height="44" rx="2"/><rect x="166" y="54" width="54" height="38" fill="#0f3d6b"/><rect x="170" y="58" width="16" height="30" fill="#fff"/><path d="M170 74q8-6 16 0v14h-16Z" fill="#2c7fd0"/><rect x="172" y="61" width="12" height="7" fill="none" stroke="#35d07a" stroke-width="1.5"/><path d="M190 60h26M190 65h20M190 70h24" stroke="#7fd0f2" stroke-width="2"/><path d="M193 80l5 5 11-10" fill="none" stroke="#35d07a" stroke-width="3.4"/>
 ${T([0,1,2],i=>`<circle class="l_o2" cx="${170+i*11}" cy="106" r="3.2" fill="${['#35b36b','#f3b32b','#e5483b'][i]}"/>`)}${vent(202,103,20,3)}${lamp(206,16)}`,
 helix:(()=>{const Y=[158,136,114,92,70,48],L=48,R=192;
- return `${belt(0,52)}${legs([12])}${pack(8,172)}${pack(28,172)}${belt(188,240)}${legs([222])}${pack(200,172)}${pack(220,172)}
+ return `${belt(0,52)}${legs([-2.5])}${pack(4,172)}${pack(24,172)}${belt(188,240)}${legs([237.5])}${pack(204,172)}${pack(224,172)}
 <path class="l_o l_sd" d="M58 26h5v176h-5ZM177 26h5v176h-5Z"/>${T(Y,y=>`<path class="l_hb" d="M${L} ${y}A72 15 0 0 1 ${R} ${y-11}"/><path class="l_hs" d="M${L} ${y}A72 15 0 0 1 ${R} ${y-11}"/>`)}
 <rect class="l_o l_fr" x="104" y="16" width="32" height="186"/><path class="l_sh" d="M110 18h6v182h-6Z"/>
 ${T(Y,y=>`<path class="l_hb" d="M${L} ${y}A72 17 0 0 0 ${R} ${y-11}"/><path class="l_hs" d="M${L} ${y}A72 17 0 0 0 ${R} ${y-11}"/>${T([[64,8],[88,11],[128,9],[156,3]],p=>pack(p[0],y+p[1]-2).replace(/-19/g,'-19'))}`)}
 <path class="l_o l_fr" d="M36 26h6v178h-6ZM198 26h6v178h-6Z"/><path class="l_o l_tp" d="M34 20h172v7H34Z"/><path class="l_o l_dk" d="M30 203h18v4H30ZM192 203h18v4h-18ZM98 203h44v4H98Z"/><rect class="l_o l_dk" x="110" y="5" width="20" height="12" rx="2"/>${vent(113,9,14,2)}${lamp(196,-4)}${hmi(28,112)}`})(),
-sa:`${belt(0,240)}${legs([20,212])}
+sa:`${belt(0,240)}${legs([-2.5,237.5])}
 ${box(44,66,148,78,14)}${win(52,74,82,62)}
 <path class="l_web2" d="M22 158V48Q22 40 32 40H72Q92 40 92 84"/>${T([...Array(9).keys()],i=>`<path class="l_st" d="M18 ${56+i*11}h8"/>`)}${T([0,1,2,3],i=>`<path class="l_st" d="M${36+i*11} 36v8"/>`)}
 <circle class="l_o l_sd" cx="92" cy="107" r="23"/>${T([...Array(12).keys()],i=>`<path class="l_st" d="M92 88v-8" transform="rotate(${i*30} 92 107)"/>`)}${T([0,60,120],a=>`<path class="l_t" d="M76 107h32" transform="rotate(${a} 92 107)"/>`)}<circle class="l_o l_dk" cx="92" cy="107" r="6"/>
 <rect class="l_o2 l_dk" x="116" y="82" width="12" height="20"/><path class="l_pipe" d="M122 102v20h-8"/>${shine(52,74,82,62)}
 ${hmi(144,76)}<rect class="l_ac" x="140" y="102" width="46" height="5"/>${vent(142,114,42,6)}
-<path class="l_o l_dk" d="M80 144h24v8H80Z"/>${T([6,28,50],x=>pack(x,172))}${T([78,100,122,146,170,194,218],x=>pack(x,172,'s'))}
+<path class="l_o l_dk" d="M80 144h24v8H80Z"/>${T([4,24,44,64],x=>pack(x,172))}${T([84,104,124,144,164,184,204,224],x=>pack(x,172,'s'))}
 ${box(4,160,36,42,9,'ca')}<path class="l_t" d="M4 172h36M22 160v12"/>
 <path class="l_o l_fr" d="M60 179h9v23h-9ZM168 179h9v23h-9Z"/><path class="l_o l_dk" d="M56 202h17v5H56ZM164 202h17v5h-17Z"/>${box(88,182,60,20,8)}${lamp(180,37)}`,
-cap:`${belt(0,240)}${legs([20,212])}
+cap:`${belt(0,240)}${legs([-2.5,237.5])}
 ${box(44,70,148,74,14)}${win(52,78,82,58)}
 <path class="l_o l_fr" d="M48 14h66l-18 34H66Z"/><path class="l_o l_tp" d="M48 14l10-6h66l-10 6Z"/>${T([[62,20],[74,18],[86,21],[98,19],[68,29],[80,30],[92,28],[76,39],[86,38]],p=>`<rect class="l_o2" x="${p[0]-4}" y="${p[1]-3}" width="8" height="6" rx="1.5" fill="#e5483b"/>`)}
 <path class="l_o l_sd" d="M76 48h10v20h22v10H76Z"/><path class="l_web2" d="M84 78V94Q84 100 92 100H104V126"/>${T([82,90],y=>`<rect class="l_o2" x="80" y="${y}" width="8" height="5" fill="#e5483b"/>`)}${T([108,117],y=>`<rect class="l_o2" x="100" y="${y}" width="8" height="5" fill="#e5483b"/>`)}
 <circle class="l_o l_sd" cx="70" cy="114" r="13"/><circle class="l_o l_dk" cx="70" cy="114" r="4"/><rect class="l_o2 l_dk" x="116" y="86" width="12" height="20"/><path class="l_pipe" d="M122 106v20h-8"/>${shine(52,78,82,58)}
 ${hmi(144,80)}<rect class="l_ac" x="140" y="106" width="46" height="5"/>${vent(142,118,42,5)}
-<path class="l_o l_dk" d="M92 144h24v5H92Z"/>${T([6,28,50,74],x=>pack(x,172))}${T([98,122,146,170,194,218],x=>pack(x,172,'c'))}
+<path class="l_o l_dk" d="M92 144h24v5H92Z"/>${T([4,24,44,64],x=>pack(x,172))}${T([84,104,124,144,164,184,204,224],x=>pack(x,172,'c'))}
 <path class="l_o l_fr" d="M60 179h9v23h-9ZM168 179h9v23h-9Z"/><path class="l_o l_dk" d="M56 202h17v5H56ZM164 202h17v5h-17Z"/>${box(88,182,60,20,8)}${lamp(180,41)}`,
 cbp:`${belt(0,22)}${pack(4,172)}
 <path class="l_o l_fr" d="M24 66L38 14h6l-8 52ZM100 66l10-52h6l-8 52Z"/>${T([...Array(9).keys()],i=>`<path class="l_o2 l_ca" d="M${36+i*7.4} 64l9-44h6l-9 44Z"/>`)}
@@ -2436,16 +2440,16 @@ ${box(18,70,180,130,14)}
 ${win(26,80,74,82)}<path class="l_o l_dk" d="M28 146h70v6H28Z"/>${T([0,1,2,3,4],i=>pack(32+i*13,146))}<path class="l_o2 l_sd" d="M30 104h66v7H30Z"/>${T([0,1,2,3,4,5],i=>`<path class="l_o2 l_fr" d="M${29+i*13} 111h2.5v26h-2.5Z"/>`)}<path class="l_pipe" d="M62 82v22"/>${shine(26,80,74,82)}
 ${win(108,80,60,82)}<path class="l_o l_dk" d="M110 146h56v6h-56Z"/>${tray(114,146)}<path class="l_o2 l_ca" d="M116 112h40l6-5h-40Z"/><path class="l_pipe" d="M138 82v18"/><path class="l_o2 l_dk" d="M124 100h28v5h-28Z"/>${shine(108,80,60,82)}
 ${hmi(173,82)}<rect class="l_ac" x="26" y="168" width="142" height="5"/>${vent(28,180,66,4)}<path class="l_t" d="M108 174v24M140 174v24"/><circle class="l_t" cx="184" cy="110" r="4"/><rect class="l_o2" x="180" y="122" width="8" height="8" rx="4" fill="#e5483b"/>
-${box(126,48,34,18,8)}<path class="l_pipe" d="M160 58h14v12"/>${feet(18,180)}${belt(204,240)}${legs([228])}${tray(196,172)}${lamp(184,42)}`,
-ts:`${belt(0,240)}${legs([4,228])}
+${box(126,48,34,18,8)}<path class="l_pipe" d="M160 58h14v12"/>${feet(18,180)}${belt(204,240)}${legs([237.5])}${tray(192,172)}${lamp(184,42)}`,
+ts:`${belt(0,240)}${legs([-2.5,237.5])}
 ${reel(38,44,20,'fi')}<path class="l_film" d="M58 48L74 66V150"/>
 ${box(12,72,88,128,13)}${win(20,82,72,84)}<path class="l_film" d="M74 82V150"/><path class="l_o l_dk" d="M22 156h68v5H22Z"/>${tray(28,156)}<path class="l_o2 l_sd" d="M24 104h64v8H24Z"/><path class="l_o2" fill="#e88b2d" d="M26 112h60v4H26Z"/><path class="l_pipe" d="M38 84v20M84 84v20"/>${shine(20,82,72,84)}<rect class="l_ac" x="20" y="172" width="72" height="5"/>${vent(22,184,40,3)}${feet(12,88)}
 ${box(112,96,98,88,13)}<path class="l_o l_fr" d="M134 96V84h36v12Z"/><circle class="l_o l_dk" cx="152" cy="76" r="13"/>${T([0,45,90,135],a=>`<path stroke="#c7d2dd" stroke-width="3" d="M142 76h20" transform="rotate(${a} 152 76)"/>`)}<circle class="l_o l_fr" cx="152" cy="76" r="3.5"/>
 <path class="l_o l_dk" d="M152 172V134q0-8 8-8h36q8 0 8 8v38Z"/><path class="l_heat" d="M162 140q5-5 0-10M178 140q5-5 0-10M194 140q5-5 0-10"/>${T([0,1,2,3,4,5,6],i=>`<path d="M${156+i*7} 142v${i>4?14:26}" stroke="#d7a23c" stroke-width="5" opacity=".55"/>`)}
 <rect class="l_o2 l_dk" x="118" y="104" width="26" height="13" rx="2"/><path d="M122 113l3-5 3 5 3-5 3 5 3-5" fill="none" stroke="#ff8b5a" stroke-width="1.6"/>${T([0,1,2],i=>`<circle class="l_o2" cx="${122+i*9}" cy="126" r="3" fill="${['#35b36b','#f3b32b','#e5483b'][i]}"/>`)}${vent(118,142,26,7)}
-<path class="l_o l_fr" d="M122 184h8v18h-8ZM192 184h8v18h-8Z"/><path class="l_o l_dk" d="M118 202h16v5h-16ZM188 202h16v5h-16Z"/>${belt(172,240)}${tray(186,172,1)}${lamp(196,67)}`,
+<path class="l_o l_fr" d="M122 184h8v18h-8ZM192 184h8v18h-8Z"/><path class="l_o l_dk" d="M118 202h16v5h-16ZM188 202h16v5h-16Z"/>${belt(172,240)}${tray(192,172,1)}${lamp(196,67)}`,
 robot:`<path class="l_fence" d="M118 70V200M234 60V200M118 74H234M118 190H234"/>${T([...Array(10).keys()],i=>`<path class="l_fence" style="stroke-width:.8" d="M${128+i*11} 74V190"/>`)}
-${belt(0,62)}${legs([6])}${tray(8,172,1)}
+${belt(0,62)}${legs([-2.5])}${tray(12,172,1)}
 <path class="l_o2" fill="#b98748" d="M136 196h92v5h-92ZM140 201h12v5h-12ZM176 201h12v5h-12ZM212 201h12v5h-12Z"/>
 ${T([196,183,170],y=>T([138,167,196],x=>tr2(x,y)))}${T([138],x=>tr2(x,157))}
 <path class="l_o l_dk" d="M62 198h56v9H62Z"/><path class="l_o l_rb" d="M70 198l5-26h30l5 26Z"/><path class="l_o l_rd" d="M72 172q0-14 18-14t18 14Z"/>
@@ -2456,7 +2460,7 @@ ${T([196,183,170],y=>T([138,167,196],x=>tr2(x,y)))}${T([138],x=>tr2(x,157))}
 <path class="l_cable" d="M96 160Q122 120 100 84Q96 40 140 40"/><path class="l_o l_rd" d="M166 34h20v24h-20Z"/><rect class="l_o l_fr" x="171" y="58" width="10" height="22"/><path class="l_o l_dk" d="M150 80h54v7h-54Z"/><path class="l_o l_fr" d="M150 87h5v24h8v4h-13ZM204 87h-5v24h-8v4h13Z"/>${tr2(163,110)}${lamp(231,37)}`};
 const CP={fill:[112,23],print:[84,29],ocr:[89,35],helix:[120,6],sa:[118,62],cap:[150,66],cbp:[144,45],ts:[94,68],robot:[72,49]};
 const LC=`<svg viewBox="0 -8 160 84" aria-hidden="true">${box(4,6,142,60,10)}<rect class="l_o l_dk" x="10" y="12" width="62" height="42" rx="2"/><rect x="13" y="15" width="56" height="36" fill="#0f3d6b"/><path d="M41 24V31M20 38V31H62V38M34 31V38M48 31V38" fill="none" stroke="#7fd0f2" stroke-width="1.6"/><rect x="35" y="18" width="12" height="7" fill="#35d07a"/>${T([16,30,44,58],x=>`<rect x="${x}" y="38" width="8" height="7" fill="#fff"/>`)}${T([0,1,2,3,4],i=>`<rect class="l_o2 l_sd" x="${79+i*12}" y="13" width="10.5" height="26"/><circle cx="${82+i*12}" cy="18" r="1.4" fill="#35b36b"/><circle cx="${86+i*12}" cy="18" r="1.4" fill="${i===2?'#f3b32b':'#35b36b'}"/><rect class="l_dk" x="${81.5+i*12}" y="28" width="5.5" height="6"/>`)}<path d="M${84} 34v9h48v-9M96 34v9M108 34v9M120 34v9" fill="none" stroke="#0f8f86" stroke-width="1.8"/>${vent(80,50,58,3)}<path class="l_o l_dk" d="M12 66h16v5H12ZM122 66h16v5h-16Z"/></svg>`;
-S.sig=`${belt(206,240)}${legs([226])}${pack(212,172)}${pack(228,172)}
+S.sig=`${belt(206,240)}${legs([237.5])}${pack(224,172)}
 ${box(4,112,46,88,10)}${win(9,118,36,44)}${T([0,1,2,3,4,5,6],i=>`<path class="l_o2" fill="${i%2?'#2c7fd0':'#fff'}" d="M${12+i*4.4} 158l3-30h3.4l-3 30Z"/>`)}<path class="l_rail" d="M10 159h34M12 126h32"/>${shine(9,118,36,44)}<rect class="l_ac" x="9" y="168" width="36" height="4"/>${vent(12,180,28,3)}${feet(4,46)}
 ${box(50,62,156,138,14)}
 <path class="l_pipe" d="M88 56V38h28M176 34h18v24"/>${box(116,22,60,34,9)}<circle class="l_o l_gl" cx="134" cy="39" r="8"/><circle class="l_t" cx="134" cy="39" r="5"/>${vent(150,32,20,4)}<circle class="l_o l_fr" cx="88" cy="38" r="4"/><path class="l_o l_sd" d="M80 48h16v9H80Z"/>
@@ -2465,7 +2469,7 @@ ${win(57,72,58,68)}<circle class="l_o l_sd" cx="86" cy="106" r="11"/>${T([0,60,1
 ${win(121,72,52,68)}<path class="l_o2 l_sd" d="M124 78h46v9h-46Z"/>${T([129,143,157],x=>`<path class="l_o2 l_fr" d="M${x} 87h6v12l-3 5-3-5Z"/><path d="M${x+3} 104v8" stroke="#dfeffb" stroke-width="2.4"/>`)}${T([127,141,155],x=>pack(x,132))}<path class="l_o l_dk" d="M123 132h48v5h-48Z"/>${shine(121,72,52,68)}
 ${hmi(180,76)}<circle class="l_t" cx="186" cy="106" r="4"/><rect class="l_o2" x="193" y="102" width="8" height="8" rx="4" fill="#e5483b"/><rect class="l_ac" x="57" y="147" width="142" height="5"/>${vent(180,118,20,5)}
 <path class="l_t" d="M100 158v38M152 158v38M94 174v8M146 174v8"/>${vent(62,164,26,4)}${vent(110,164,26,4)}${vent(162,164,30,4)}${feet(50,156)}${lamp(196,30)}`;
-S.buf=`${belt(0,240)}${legs([10,222])}${pack(4,172)}${pack(20,172)}${pack(212,172)}${pack(227,172)}
+S.buf=`${belt(0,240)}${legs([-2.5,237.5])}${pack(4,172)}${pack(24,172)}${pack(224,172)}
 <path class="l_o l_fr" d="M66 60h6v92h-6ZM206 60h6v100h-6Z"/>
 <path class="l_o l_tp" d="M34 176L72 146H222L184 176Z"/><path class="l_o l_sd" d="M184 176L222 146V156L184 186Z"/><path class="l_o l_dk" d="M34 176H184V186H34Z"/>
 ${T([0,1,2],r=>`<path class="l_rail" d="M${66-r*13} ${154+r*10}H${212-r*13}"/>`+T([0,1,2,3,4,5,6,7,8],i=>r===0&&i>6?'':pack(68-r*13+i*15,152+r*10)))}
@@ -2477,7 +2481,7 @@ ${T([0,1,2],r=>`<path class="l_rail" d="M${66-r*13} ${154+r*10}H${212-r*13}"/>`+
 <path class="l_cable" d="M150 52Q178 34 200 50"/><rect class="l_o l_dk" x="196" y="88" width="28" height="24" rx="2"/>${hmi(199,91)}${lamp(206,20)}`;
 S.spi=S.helix+`<path d="M120 172V52M108 68l12-16 12 16" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M120 172V52M108 68l12-16 12 16" fill="none" stroke="#35b36b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
 S.acs=S.sa;S.acr=S.cap;
-S.tp=`${belt(0,24)}${pack(3,172)}
+S.tp=`${belt(0,24)}${pack(4,172)}
 <path class="l_o l_fr" d="M94 34h5v48h-5ZM156 34h5v48h-5Z"/>${T([0,1,2,3,4,5,6,7,8],i=>`<path class="l_o2 l_ca" d="M100 ${76-i*4.6}l8-5h56l-8 5Z"/><path class="l_o2" fill="#c08d50" d="M100 ${76-i*4.6}h56v2.6h-56Z"/>`)}
 ${box(18,82,184,118,13)}
 ${win(26,91,64,70)}<path class="l_o l_dk" d="M28 146h60v6H28Z"/>${T([0,1,2,3],i=>pack(31+i*14,146))}<path class="l_o2 l_sd" d="M28 97h60v6H28Z"/>${T([0,1,2,3,4],i=>`<path class="l_o2" fill="#d9a520" d="M${27.5+i*14} 103h2.6v40h-2.6Z"/>`)}${shine(26,91,64,70)}
@@ -2485,9 +2489,9 @@ ${win(97,91,68,70)}<path class="l_o l_dk" d="M99 146h64v6H99Z"/>${tray(107,146)}
 ${box(168,48,30,28,8)}<circle class="l_o" cx="178" cy="59" r="4" fill="#e88b2d"/>${vent(186,55,8,3)}<path class="l_cable" d="M172 76Q160 92 150 94"/>
 ${hmi(174,96)}<circle class="l_t" cx="180" cy="126" r="4"/><rect class="l_o2" x="188" y="122" width="8" height="8" rx="4" fill="#e5483b"/>
 <rect class="l_ac" x="26" y="167" width="139" height="5"/>${vent(28,180,58,4)}<path class="l_t" d="M100 173v24M134 173v24M170 140v56"/>${feet(18,184)}
-${belt(204,240)}${legs([230])}${tray(196,172)}${lamp(200,46)}`;
-S.robe=S.robot.replace(tray(8,172,1),tray(8,172));
-S.a3=`${belt(204,240)}${legs([226])}${pack(210,172)}${pack(226,172)}
+${belt(204,240)}${legs([237.5])}${tray(192,172)}${lamp(200,46)}`;
+S.robe=S.robot.replace(tray(12,172,1),tray(12,172));
+S.a3=`${belt(204,240)}${legs([237.5])}${pack(224,172)}
 ${box(4,108,58,92,11)}${win(9,114,48,58)}${reel(33,143,22)}<path class="l_rail" d="M12 168h42"/>${shine(9,114,48,58)}<rect class="l_ac" x="9" y="178" width="48" height="4"/>${vent(12,187,34,2)}${feet(4,58)}
 <path class="l_web" d="M50 128L60 112V44L72 24H112"/>
 <path class="l_o l_fr" d="M62 20h6v42h-6ZM122 20h6v42h-6Z"/><path class="l_o l_tp" d="M58 14h74v7H58Z"/><circle class="l_o l_sd" cx="72" cy="28" r="7"/><circle class="l_o l_dk" cx="72" cy="28" r="2.5"/><circle class="l_o l_sd" cx="112" cy="28" r="7"/><circle class="l_o l_dk" cx="112" cy="28" r="2.5"/><path class="l_web" d="M118 30V60"/>
@@ -2498,7 +2502,7 @@ ${hmi(115,72)}<circle class="l_o l_gl" cx="121" cy="102" r="5"/><path class="l_t
 ${box(148,96,56,104,12)}<path class="l_pipe" d="M160 90V74h-8M184 90V66h-30"/><circle class="l_o l_fr" cx="184" cy="72" r="4.5"/>
 <path class="l_o2 l_fr" d="M154 104h20v52h-20Z"/><path class="l_t" d="M170 126v8"/>${win(179,104,20,34)}<path class="l_o2 l_dk" d="M181 120h16v5h-16Z"/><circle class="l_t" cx="189" cy="112" r="4"/>${T([0,1,2],i=>`<circle class="l_o2" cx="${182+i*7}" cy="146" r="2.6" fill="${['#35b36b','#f3b32b','#e5483b'][i]}"/>`)}<rect class="l_ac" x="154" y="162" width="45" height="4"/>${vent(156,174,42,5)}${feet(148,56)}${lamp(192,66)}`;
 CP.a3=[95,14];
-S.p2=[4,28,52,76,100,124,148,171,206,226].reduce((s,x)=>s.replace(pack(x,172),'').replace(`<path d="M${x+2} 158h5M${x+2} 161h5" stroke="#17324d" stroke-width="1.5"/>`,''),S.print)+T([4,60,116],x=>tray(x,172))+T([176],x=>tray(x,172)+`<path d="M${x+20} 165.5h16M${x+20} 169h16" stroke="#17324d" stroke-width="1.8"/>`);
+S.p2=[4,24,44,64,84,104,124,144,164,184,204,224].reduce((s,x)=>s.replace(pack(x,172),'').replace(`<path d="M${x+2} 158h5M${x+2} 161h5" stroke="#17324d" stroke-width="1.5"/>`,''),S.print)+T([12,72,132],x=>tray(x,172))+T([192],x=>tray(x,172)+`<path d="M${x+20} 165.5h16M${x+20} 169h16" stroke="#17324d" stroke-width="1.8"/>`);
 CP.p2=CP.print;CP.robe=CP.robot;
 const gb=(x,y,k='')=>(k.includes('n')?'':`<path d="M${x+9} ${y-22}v-5q0-2 2-2h10q2 0 2 2v5" fill="none" stroke="#e5483b" stroke-width="2.6"/>`)+`<path class="l_o2" fill="#8fd3ad" d="M${x} ${y-20}l6-4h26l-6 4Z"/><path class="l_o2" fill="#256b46" d="M${x+26} ${y-20}l6-4v20l-6 4Z"/><rect class="l_o2" x="${x}" y="${y-20}" width="26" height="20" fill="#3c9a68"/><path fill="#fdf3d8" d="M${x+.5} ${y-14}h25v7h-25Z"/>`+(k.includes('l')?`<rect class="l_o2" x="${x+12}" y="${y-13}" width="12" height="11" fill="#fff"/><path d="M${x+14} ${y-11}v7M${x+16.5} ${y-11}v7M${x+18} ${y-11}v7M${x+20.5} ${y-11}v7M${x+22} ${y-11}v7" stroke="#17324d" stroke-width="1"/>`:'')+(k.includes('f')?`<path d="M${x-1.5} ${y+.5}V${y-21}l6.5-4.5h29v21l-6.5 5Z" fill="#cfeaff" fill-opacity=".38" stroke="#7fb4d8"/>`:'');
 const gs=(x,y)=>`<path class="l_o2" fill="#8fd3ad" d="M${x} ${y-11}l5-3h26l-5 3Z"/><path class="l_o2" fill="#256b46" d="M${x+26} ${y-11}l5-3v11l-5 3Z"/><rect class="l_o2" x="${x}" y="${y-11}" width="26" height="11" fill="#3c9a68"/><path fill="#fdf3d8" d="M${x+1} ${y-8}h24v4h-24Z"/>`;
@@ -2509,33 +2513,35 @@ ${box(18,70,180,130,14)}
 ${win(26,80,74,82)}<path class="l_o l_dk" d="M28 146h70v6H28Z"/>${T([0,1,2,3],i=>pack(30+i*10,146))}<path class="l_rail" d="M30 124h52"/><path class="l_o2 l_sd" d="M30 100h66v7H30Z"/><path class="l_pipe" d="M88 107v28"/><path class="l_o2" fill="#e88b2d" d="M74 128h7v16h-7Z"/><path class="l_pipe" d="M46 82v18"/>${shine(26,80,74,82)}
 ${win(108,80,60,82)}<path class="l_o l_dk" d="M110 146h56v6h-56Z"/>${gb(120,146,'n')}<path class="l_o2" fill="#8fd3ad" d="M120 126l-9-7 6-3 9 6ZM152 122l8-7 4 5-12 8Z"/><path class="l_pipe" d="M138 82v12"/><path class="l_o2" fill="#e88b2d" d="M131 94h14v9l-4 6h-6l-4-6Z"/><path d="M138 110v7" stroke="#e88b2d" stroke-width="2" stroke-dasharray="2 2"/>${shine(108,80,60,82)}
 ${hmi(173,82)}<rect class="l_ac" x="26" y="168" width="142" height="5"/>${vent(28,180,66,4)}<path class="l_t" d="M108 174v24M140 174v24"/><circle class="l_t" cx="184" cy="110" r="4"/><rect class="l_o2" x="180" y="122" width="8" height="8" rx="4" fill="#e5483b"/>
-${box(126,48,34,18,8)}<path class="l_pipe" d="M160 58h14v12"/>${feet(18,180)}${belt(204,240)}${legs([228])}${gb(204,172,'n')}${lamp(184,42)}`;
-S.ld=`${belt(0,240)}${legs([20,212])}
+${box(126,48,34,18,8)}<path class="l_pipe" d="M160 58h14v12"/>${feet(18,180)}${belt(204,240)}${legs([237.5])}${gb(204,172,'n')}${lamp(184,42)}`;
+S.ld=`${belt(0,240)}${legs([-2.5,237.5])}
 ${box(48,72,144,68,14)}${win(56,80,82,52)}
 <path class="l_o l_fr" d="M52 22h5v48h-5ZM132 22h5v48h-5Z"/><path class="l_o l_sd" d="M50 60h90v7H50Z"/><path class="l_o l_tp" d="M50 18h90v6H50Z"/>${T([0,1,2,3,4,5,6],i=>`<path d="M${60+i*10} 59V38q0-4 4-4h8q4 0 4 4v21" fill="none" stroke="var(--ot)" stroke-width="4.6"/><path d="M${60+i*10} 59V38q0-4 4-4h8q4 0 4 4v21" fill="none" stroke="#e5483b" stroke-width="2.8"/>`)}
 <path class="l_rail" d="M60 88h74"/><rect class="l_o2 l_dk" x="88" y="83" width="22" height="13" rx="2"/><path class="l_pipe" d="M99 96v14"/><path class="l_o2 l_sd" d="M86 109h26v6H86Z"/><path d="M91 130v-9q0-3 3-3h10q3 0 3 3v9" fill="none" stroke="#e5483b" stroke-width="3"/><path d="M70 104v14M65 113l5 6 5-6M127 104v14M122 113l5 6 5-6" fill="none" stroke="#35b36b" stroke-width="2.6" stroke-linecap="round"/>${shine(56,80,82,52)}
 ${hmi(148,82)}<rect class="l_ac" x="144" y="106" width="42" height="5"/>${vent(146,117,38,4)}
-<path class="l_o l_dk" d="M82 140h34v5H82Z"/>${gb(4,172,'n')}${gb(44,172,'n')}${gb(84,172)}${gb(126,172)}${gb(166,172)}${gb(206,172)}
+<path class="l_o l_dk" d="M82 140h34v5H82Z"/>${gb(4,172,'n')}${gb(44,172,'n')}${gb(84,172)}${gb(124,172)}${gb(164,172)}${gb(204,172)}
 <path class="l_o l_fr" d="M58 179h9v23h-9ZM172 179h9v23h-9Z"/><path class="l_o l_dk" d="M54 202h17v5H54ZM168 202h17v5h-17Z"/>${box(88,182,60,20,8)}${lamp(180,43)}`;
-S.lab=`${belt(0,240)}${legs([14,222])}
+S.lab=`${belt(0,240)}${legs([-2.5,237.5])}
 <path class="l_o l_fr" d="M112 60h9v144h-9ZM186 60h9v144h-9Z"/><path class="l_o l_dk" d="M104 203h25v4h-25ZM178 203h25v4h-25Z"/>
 ${box(104,30,100,62,12)}<rect class="l_o" x="112" y="38" width="42" height="34" rx="2" fill="#fff"/>${T([[116,3],[121,1.6],[125,3],[130,1.4],[134,2.4],[139,3.2],[144,1.4],[147,2.6]],p=>`<rect x="${p[0]}" y="42" width="${p[1]}" height="20" fill="#17324d"/>`)}<path d="M117 67h32" stroke="#17324d" stroke-width="2"/>${hmi(164,38)}<rect class="l_ac" x="112" y="78" width="86" height="5"/>${vent(164,62,30,3)}
 <path class="l_o l_fr" d="M40 44h64v7H40Z"/>${reel(52,54,25)}<path d="M76 60L86 100V112" fill="none" stroke="var(--ot)" stroke-width="4.4"/><path d="M76 60L86 100V112" fill="none" stroke="#fff" stroke-width="2.6"/>
 <path class="l_o l_fr" d="M90 51h7v52h-7Z"/><path class="l_o l_dk" d="M64 104h38v16H64Z"/><path class="l_o l_sd" d="M70 120h22v7H70Z"/><rect class="l_o2" x="74" y="131" width="13" height="8" fill="#fff"/><path d="M77 133v4M80 133v4M83 133v4" stroke="#17324d"/>
-${gb(4,172)}${gb(66,172)}${gb(126,172,'l')}${gb(166,172,'l')}${gb(206,172,'l')}${lamp(192,0)}`;
+${gb(4,172)}${gb(44,172)}${gb(84,172)}${gb(124,172,'l')}${gb(164,172,'l')}${gb(204,172,'l')}${lamp(192,0)}`;
 S.dn=(()=>{let s=S.helix;[158,136,114,92,70,48].forEach(y=>[[64,8],[88,11],[128,9],[156,3]].forEach(p=>{s=s.replace(pack(p[0],y+p[1]-2),gm(p[0]-1,y+p[1]-2))}));
- s=s.replace(pack(8,172),gb(8,172,'l')).replace(pack(28,172),'').replace(pack(200,172),gb(204,172,'l')).replace(pack(220,172),'');
+ s=s.replace(pack(4,172),gb(4,172,'l')).replace(pack(24,172),'').replace(pack(204,172),gb(204,172,'l')).replace(pack(224,172),'');
  return s+`<path d="M120 52V172M108 156l12 16 12-16" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M120 52V172M108 156l12 16 12-16" fill="none" stroke="#e88b2d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`})();
-S.fg=S.ts.replace(tray(28,156),gb(36,156)).replace(tray(186,172,1),gb(196,172,'f'));
-S.rg=(()=>{let s=S.robot.replace(tray(8,172,1),gb(14,172,'l')).replace(tr2(163,110),gs(163,110)).replace(tr2(138,157),gs(138,157));[196,183,170].forEach(y=>[138,167,196].forEach(x=>{s=s.replace(tr2(x,y),gs(x,y))}));return s})();
-S.up=(()=>{const g=(x,y)=>`<g transform="translate(${x} ${y}) rotate(-27)">${tray(0,0,1)}</g>`;
- return `<path class="l_o l_fr" d="M84 160h6v44h-6ZM134 134h6v70h-6ZM214 100h6v104h-6Z"/><path class="l_o l_dk" d="M81 204h12v3H81ZM131 204h12v3h-12ZM211 204h12v3h-12Z"/><path class="l_t" d="M90 196L134 150M140 190L214 122"/>${legs([12])}`
- +`<path class="l_o l_dk" d="M0 172H50L190 100H240V107H192L52 179H0Z"/>`+T([6,17,28,39],x=>`<circle class="l_rl" cx="${x}" cy="175.5" r="2.1"/>`)+T([...Array(12).keys()],i=>`<circle class="l_rl" cx="${57+i*11.6}" cy="${172-i*5.97}" r="2.1"/>`)+T([200,211,222,233],x=>`<circle class="l_rl" cx="${x}" cy="103.5" r="2.1"/>`)
- +tray(0,172,1)+g(72,160)+g(130,130)+tray(191,100,1)
- +`<path class="l_o l_fr" d="M66 166L186 104l2 4L68 170Z"/>`+box(152,140,34,46,8)+hmi(158,146)+vent(158,170,22,3)
- +`<path d="M58 124L112 96M97 93l15 3-4 15" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M58 124L112 96M97 93l15 3-4 15" fill="none" stroke="#35b36b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`})();
-CP.up=[176,142];CP.gift=CP.cbp;CP.ld=[150,68];CP.lab=[150,25];CP.dn=CP.spi=CP.helix;CP.fg=CP.ts;CP.rg=CP.robot;
-S.p2g=[4,60,116,176].reduce((s,x)=>s.replace(tray(x,172),''),S.p2).replace(`<path d="M${176+20} 165.5h16M${176+20} 169h16" stroke="#17324d" stroke-width="1.8"/>`,'')+T([4,46,88,126],x=>gb(x,172,'n'))+T([164,204],x=>gb(x,172,'n')+`<path d="M${x+5} 160h15M${x+5} 163h15" stroke="#17324d" stroke-width="1.6"/>`);
+S.fg=S.ts.replace(tray(28,156),gb(36,156)).replace(tray(192,172,1),gb(204,172,'f'));
+S.rg=(()=>{let s=S.robot.replace(tray(12,172,1),gb(4,172,'l')).replace(tr2(163,110),gs(163,110)).replace(tr2(138,157),gs(138,157));[196,183,170].forEach(y=>[138,167,196].forEach(x=>{s=s.replace(tr2(x,y),gs(x,y))}));return s})();
+const tl=x=>`<path class="l_o l_fr" d="M${x} 104h5v100h-5Z"/><path class="l_o l_dk" d="M${x-2} 204h9v3h-9Z"/>`;
+S.up=(()=>{const g=(x,y)=>`<g transform="translate(${x} ${y}) rotate(-29)">${tray(0,0,1)}</g>`,a='M56 122L108 93M93 91l15 2-3 15';
+ return legs([-2.5])+tl(237.5)+`<path class="l_o l_fr" d="M84 162h6v42h-6ZM136 134h6v70h-6Z"/><path class="l_o l_dk" d="M81 204h12v3H81ZM133 204h12v3h-12Z"/><path class="l_t" d="M90 196L136 150M142 190L200 124"/>`
+ +`<path class="l_dk" d="M-.6 172H62L192 100H240.6V107H194L64 179H-.6Z"/><path class="l_o" style="fill:none" d="M-.6 172H62L192 100H240.6M-.6 179H64L194 107H240.6"/>`+T([6,18,30,42,54,198,210,222,234],x=>`<circle class="l_rl" cx="${x}" cy="${x<60?175.5:103.5}" r="2.1"/>`)+T([...Array(11).keys()],i=>`<circle class="l_rl" cx="${68+i*12}" cy="${172.8-i*6.65}" r="2.1"/>`)
+ +tray(12,172,1)+g(84,160)+g(138,130)+tray(192,100,1)
+ +box(152,144,34,44,8)+hmi(158,150)+vent(158,173,22,3)+`<path class="l_o l_fr" d="M158 188h5v16h-5ZM175 188h5v16h-5Z"/>`
+ +`<path d="${a}" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="${a}" fill="none" stroke="#35b36b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`})();
+S.robu=S.robot.replace(belt(0,62),belt(0,62,100)).replace(legs([-2.5]),tl(-2.5)+tl(48)).replace(tray(12,172,1),tray(12,100,1));CP.robu=CP.robot;
+CP.up=[176,146];CP.gift=CP.cbp;CP.ld=[150,68];CP.lab=[150,25];CP.dn=CP.spi=CP.helix;CP.fg=CP.ts;CP.rg=CP.robot;
+S.p2g=[12,72,132,192].reduce((s,x)=>s.replace(tray(x,172),''),S.p2).replace(`<path d="M${192+20} 165.5h16M${192+20} 169h16" stroke="#17324d" stroke-width="1.8"/>`,'')+T([4,44,84,124],x=>gb(x,172,'n'))+T([164,204],x=>gb(x,172,'n')+`<path d="M${x+5} 160h15M${x+5} 163h15" stroke="#17324d" stroke-width="1.6"/>`);
 CP.p2g=CP.print;
 const ga=(d,c='#35b36b')=>`<path d="${d}" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>`;
 const gl=(x,w)=>`<path class="l_o l_fr" d="M${x} 182h7v22h-7ZM${x+w-7} 182h7v22h-7Z"/><path class="l_o l_dk" d="M${x-4} 203h15v4h-15ZM${x+w-11} 203h15v4h-15Z"/>`;
@@ -2590,7 +2596,7 @@ S.u_et=`${belt(0,240)}${legs([12,220])}${gb(4,172,'n')}${gb(208,172,'n')}${box(4
 <g transform="translate(99 97)">${T([0,45,90,135,180,225,270,315],a=>`<rect class="l_o2 l_sd" x="-5" y="-30" width="10" height="13" transform="rotate(${a})"/>`)}<circle class="l_o l_sd" r="21"/><circle class="l_o l_dk" r="8"/></g>${shine(58,62,82,70)}${hmi(150,66)}<circle class="l_t" cx="156" cy="96" r="4"/><rect class="l_o2" x="164" y="92" width="8" height="8" rx="4" fill="#e5483b"/><rect class="l_ac" x="58" y="144" width="114" height="5"/>${vent(60,160,46,5)}${vent(122,160,46,5)}${feet(48,134)}${lamp(168,14)}`;
 return{S:S,CP:CP,LC:LC}})();
 /* 호기별 라인: k=그림, n=화면 이름, eq=저장할 때 쓰는 설비 이름 (지난 기록과 같은 이름) */
-var LNC={5:{lc:"LC",col:5,art:{spi:"up"},side:["prep"],st:[["fill","E3_SH","E3/HS"],["print","날짜인쇄기","날짜인쇄기"],["ocr","OCR(Vision)","OCR"],["helix","Helix","Helix"],["sa","SA","SA"],["cbp","CBP","CBP"],["ts","TS","TS"],["spi","상승 Conveyor","상승 컨베이어"],["robot","제품적재로봇","제품적재로봇"]]},
+var LNC={5:{lc:"LC",col:5,art:{spi:"up",robot:"robu"},side:["prep"],st:[["fill","E3_SH","E3/HS"],["print","날짜인쇄기","날짜인쇄기"],["ocr","OCR(Vision)","OCR"],["helix","Helix","Helix"],["sa","SA","SA"],["cbp","CBP","CBP"],["ts","TS","TS"],["spi","상승 Conveyor","상승 컨베이어"],["robot","제품적재로봇","제품적재로봇"]]},
 3:{lc:"LC",art:{fill:"a3"},side:["prep"],st:[["fill","A3/Speed","A3/Speed"],["print","날짜인쇄기","날짜인쇄기"],["helix","Helix","Helix"],["sa","SA","SA"],["cbp","CBP","CBP-30"],["ts","TS","TS"],["robot","제품적재로봇","제품적재로봇"]]},
 2:{lc:"LC",art:{fill:"a3",print2:"p2",robot:"robe"},side:["prep"],st:[["fill","A3/Flex","A3/Flex"],["print","날짜인쇄기(팩)","날짜인쇄기"],["helix","Helix","Helix"],["cap","CAP30","CAP-30"],["cbp","CBP32","CBP-32"],["print2","날짜인쇄기(박스)","날짜인쇄기(박스)"],["robot","제품적재로봇","제품적재로봇"]]},
 /* A호기(SIG): 같은 앞 공정에서 일반 포장 또는 선물포장으로 갈라짐. gt=생산의 선물포장 타입으로 라인을 고름, no=그 제품에서 안 쓰는 공정, loc=「선물포장기」로 적고 위치로 구분한 지난 기록 */
@@ -2663,7 +2669,7 @@ function lnPaint(){var C=LNC[CM];if(!$("lncard")||!C)return;
  var rg=LNR?lnRange().map(function(n){return dkey(lnDt(n).getTime())}):[LNF,LNT],mvn=document.querySelector('[data-ln="mv|1"]');if(mvn)mvn.disabled=lnRange()[1]>=num(dkey(Date.now()));
  ["lnf1","lnf2"].forEach(function(i,k){var e=$(i);if(!e||(document.activeElement===e&&!LNSET))return;e.value=rg[k];e.onchange=function(){var v=e.value;if(!v||v<"2021-01-01"||v>dkey(Date.now()))return;var c=LNR?lnRange().map(function(n){return dkey(lnDt(n).getTime())}):[LNF,LNT];c[k]=v;LNF=c[0];LNT=c[1];LNR=0;LNSH=8;needOld(lnRange()[0]);lnPaint()}});LNSET=false;
  var iss=function(k){var n=lnIss(k).filter(function(x){return x.st!=="closed"}).length;return n?'<i class="lniss" title="추적 중인 특이 현상">특이 '+n+'</i>':''};
- var one=function(s){var k=s[0],a=vr&&vr[4]&&vr[4][k]||C.art&&C.art[k]||k,p=LNART.CP[a],nn=op===k?"":lnNo(C,k);return'<button type="button" data-ln="p|'+k+'" class="'+(op===k?"stop":val(k)&&val(k)===mx?"top":"")+(nn?" off":"")+'" aria-pressed="'+(LNK===k)+'"><svg viewBox="0 -26 240 238" aria-hidden="true">'+(C.lc?'<path class="l_bus" d="M0 -20H240M'+p[0]+' -20V'+p[1]+'"/>':'')+'<path class="l_c" d="M0 208H240"/>'+LNART.S[a]+(C.lc?'<circle class="l_nod" cx="'+p[0]+'" cy="'+p[1]+'" r="4.5"/>':'')+'</svg>'+iss(k)+'<b>'+esc(s[1])+'</b><small>'+(op===k?"정지 중":nn||txt(k))+'</small></button>'};
+ var one=function(s,ix,ar){var k=s[0],a=vr&&vr[4]&&vr[4][k]||C.art&&C.art[k]||k,p=LNART.CP[a],nn=op===k?"":lnNo(C,k);return'<button type="button" data-ln="p|'+k+'" class="'+(op===k?"stop":val(k)&&val(k)===mx?"top":"")+(nn?" off":"")+'" aria-pressed="'+(LNK===k)+'"><svg viewBox="0 -26 240 238" aria-hidden="true">'+(C.lc?'<path class="l_bus" d="M-.5 -26H'+(ix===ar.length-1?p[0]:240.5)+'M'+p[0]+' -26V'+p[1]+'"/>':'')+'<path class="l_c" d="M-.5 208H240.5"/>'+LNART.S[a]+(C.lc?'<circle class="l_nod" cx="'+p[0]+'" cy="'+p[1]+'" r="4.5"/>':'')+'</svg>'+iss(k)+'<b>'+esc(s[1])+'</b><small>'+(op===k?"정지 중":nn||txt(k))+'</small></button>'};
  lnPut("lndraw",(vr?'<div class="lnbar lnvr"><span>'+C.vr.map(function(x){return btn("v|"+x[0],esc(x[1])+(op&&lnOnly(C,op)===x?" · 정지 중":""),x===vr)}).join("")+'</span></div>':'')+(C.lc?'<div class="lnlc"><button type="button" data-ln="p|lc" class="'+(op==="lc"?"stop":"")+'" aria-pressed="'+(LNK==="lc")+'">'+LNART.LC+'<span><b>'+LNX.lc[1]+'</b><small>'+(op==="lc"?"정지 중":"라인 전체 통신 · "+txt("lc"))+'</small></span>'+iss("lc")+'</button></div>':'')+'<div class="lnl'+(C.lc?"":" nolc")+(C.col?" c5":"")+(LNK==="lc"?" on":"")+'">'+ST0.map(one).join("")+'</div><div class="lnbar" style="margin-top:10px;justify-content:flex-start;align-items:center">'+C.side.map(function(k){return btn("p|"+k,esc(LNX[k][1])+" "+(op===k?"정지 중":txt(k)),LNK===k)}).join("")+'<span class="note">'+(mx?"빨간 숫자는 가장 많이 멈춘 공정입니다.":"이 기간에는 정지 기록이 없습니다.")+(oth?" 공정을 알 수 없는 설비 이름 "+oth+"건은 빠져 있습니다.":"")+(window.__fbAll&&window.__fbFrom&&!window.__fbAllDone&&rg0<runYmd(window.__fbFrom)?" 이전 기록을 불러오는 중입니다.":"")+'</span></div>');
  guPanel(rows,gcOp(CM,OPEN));var s=LNK&&lnGet(LNK);if(!s){lnPut("lnst",'<div class="note" style="margin-top:8px">공정 그림을 누르면 그 공정의 정지 기록이 나오고, 바로 적을 수 있습니다.</div>');lnPut("lnfm","");return}
  var mine=rows.filter(function(r){return lnR(r)===LNK&&guHit(r)}).sort(function(a,b){return lnKey(b)-lnKey(a)}),pc={},pn={},tm=0;
@@ -2721,15 +2727,15 @@ function lnFocus(b){if(!document.contains(b)){var n=document.querySelector('[dat
 .lnw h3{margin:0 0 8px;font-size:15px}.lnbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}.lnbar>span:not(.note){display:flex;gap:6px}
 .lnbar button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .lndt{justify-content:flex-start;align-items:center;margin-top:8px;flex-wrap:nowrap}.lndt>span:not(.note){display:inline-block}.lndt button{min-width:44px;min-height:40px;flex:none}.lndt button:disabled{opacity:.4;cursor:default}.lndt input{min-width:0;flex:0 1 150px;width:150px}.lnvr{justify-content:center;margin:14px 0 4px}.lnvr button{font-size:15px;font-weight:700;padding:9px 20px}.lnlc{text-align:center;margin-top:10px}.lnlc button{position:relative;display:inline-flex;align-items:center;gap:12px;text-align:left;padding:6px 16px 6px 8px;border:2px solid var(--cm);border-radius:12px}.lnlc svg{width:112px;height:auto;flex:none}.lnlc b{display:block;font-size:15px}.lnlc small{display:block;font-size:13px;color:var(--mute)}
-.lnlc button::after{content:"";position:absolute;left:50%;top:100%;height:15px;border-left:3px solid var(--cm)}
+.lnlc button::after{content:"";position:absolute;left:50%;top:100%;height:9px;border-left:3px solid var(--cm)}
 .lnlc button[aria-pressed=true],.lnl button[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--accent)}
 .lnl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:12px;max-width:940px;margin:0 auto}.lnl button{position:relative;padding:6px 0 8px;border:0;border-radius:10px;background:none;text-align:center;min-width:0}
 .lnl svg{display:block;width:100%;height:auto;overflow:visible}.lnl b{display:block;font-size:14px;word-break:keep-all}.lnl small{font-size:13px;color:var(--mute)}.lnl .top small{color:var(--bad);font-weight:700}
-.lnl.on .l_bus{stroke-width:5}.lnl:not(.nolc):not(.c5) button:nth-child(4n+1):not(:nth-last-child(-n+4))::before{content:"";position:absolute;left:0;top:12px;height:calc(100% + 12px);border-left:3px solid var(--cm)}
-.lnl.c5{grid-template-columns:repeat(5,minmax(0,1fr))}.lnl.c5 button:first-child::before{content:"";position:absolute;left:0;top:12px;height:calc(100% + 12px);border-left:3px solid var(--cm)}.lnl .off svg{opacity:.35}.lnw .stop{box-shadow:inset 0 0 0 3px var(--bad)!important}.lnw .stop small{color:var(--bad);font-weight:700}.lniss{position:absolute;right:4px;top:18px;font-style:normal;font-size:12px;font-weight:700;padding:1px 7px;border-radius:9px;background:var(--warn);color:var(--card)}.lnlc .lniss{top:-9px;right:8px}
+.lnl.on .l_bus{stroke-width:5px}.lnl button{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}.lnl svg{flex:none}.lnw .l_bus{stroke-width:3px;vector-effect:non-scaling-stroke}.lnl:not(.nolc){padding-left:12px}.lnl:not(.nolc):not(.c5) button:nth-child(4n+1):not(:nth-last-child(-n+4))::before{content:"";position:absolute;left:-12px;top:4.5px;width:13px;height:calc(100% + 15px);box-sizing:border-box;border:3px solid var(--cm);border-right:0}.lnl:not(.nolc) button:first-child::before{border-top-left-radius:10px}.lnl:not(.nolc):not(.c5) button:nth-last-child(-n+8)::before{border-bottom-left-radius:10px}
+.lnl.c5{grid-template-columns:repeat(5,minmax(0,1fr))}.lnl.c5 button:first-child::before{content:"";position:absolute;left:-12px;top:4.5px;width:13px;height:calc(100% + 15px);box-sizing:border-box;border:3px solid var(--cm);border-right:0;border-bottom-left-radius:10px}.lnl .off svg{opacity:.35}.lnw .stop{box-shadow:inset 0 0 0 3px var(--bad)!important}.lnw .stop small{color:var(--bad);font-weight:700}.lniss{position:absolute;right:4px;top:18px;font-style:normal;font-size:12px;font-weight:700;padding:1px 7px;border-radius:9px;background:var(--warn);color:var(--card)}.lnlc .lniss{top:-9px;right:8px}
 .lnd,.lnf{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.lntop{margin-bottom:10px;max-width:620px}.lntop div{display:grid;grid-template-columns:minmax(0,11em) 1fr 3.5em;gap:10px;align-items:center;padding:2px 0}.lntop i{height:9px;border-radius:0 4px 4px 0;background:var(--accent)}.lntop b{text-align:right;font-weight:600}
 .lnway{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;margin-top:12px}.lnway>b{flex:0 0 9.5em;align-self:center;font-size:13px}.lnway label{display:grid;gap:3px;font-size:12px;color:var(--mute)}
-@media(max-width:560px){.lnl.c5{grid-template-columns:repeat(3,minmax(0,1fr))}.lnl.c5 button:nth-child(4)::before{content:"";position:absolute;left:0;height:calc(100% + 12px);border-left:3px solid var(--cm)}.lndt{gap:4px}.lndt button{min-width:38px;padding:6px 4px}.lndt input{padding-inline:4px;font-size:13px}.lnl b{font-size:11px;letter-spacing:-.03em}.lnl small{font-size:11px}.lniss{font-size:10px;padding:0 4px;top:4px;right:1px}.lnway>b{flex-basis:100%}.lnl button::before{top:8px!important}.lnlc button::after{height:10px}}`;document.head.appendChild(s)})();
+@media(max-width:560px){.lnl.c5{grid-template-columns:repeat(3,minmax(0,1fr))}.lnl.c5 button:first-child::before{border-bottom-left-radius:0}.lnl.c5 button:nth-child(4)::before{content:"";position:absolute;left:-12px;top:4.5px;width:13px;height:calc(100% + 15px);box-sizing:border-box;border:3px solid var(--cm);border-right:0;border-bottom-left-radius:10px}.lndt{gap:4px}.lndt button{min-width:38px;padding:6px 4px}.lndt input{padding-inline:4px;font-size:13px}.lnl b{font-size:11px;letter-spacing:-.03em}.lnl small{font-size:11px}.lniss{font-size:10px;padding:0 4px;top:4px;right:1px}.lnway>b{flex-basis:100%}}`;document.head.appendChild(s)})();
 /* ==== 공정 라인 도면 끝 ==== */
 /* ==== 부자재 변경 알림 (crew 컬렉션의 mat_ 문서에 저장) ==== */
 var MATC=[],MCED=null,MCIMG={};
