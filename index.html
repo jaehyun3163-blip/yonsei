@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="portal-build" content="20261230122819">
+<meta name="portal-build" content="20261230122658">
 <meta name="portal-build" content="20261230082840">
 <meta name="portal-build" content="20261230082732">
 <meta name="portal-build" content="20261230082545">
@@ -2887,8 +2889,8 @@ function mcParse(t){var o={title:"",change:"",from:"",until:"",items:[],raw:Stri
   if(m){var b=m[1].trim(),mat="",nm=b,k=b.search(/\s[-–]\s/);if(k>0){mat=b.slice(0,k).trim();nm=b.slice(k).replace(/^\s*[-–]\s*/,"").trim()}
    o.items.push({mat:mat,ms:mcPackMs(mat),name:nm,ml:(nm.match(/(\d+(?:\.\d+)?)\s*m[lL]/)||[])[1]||"",keys:mcKeys(nm)});return}
   if(!o.from&&(m=s.match(/(?:입고|적용|사용|부터)[^0-9]{0,12}(?:(\d{4})\s*[.\-\/년]\s*)?(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/)))o.from=(m[1]||new Date().getFullYear())+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[3]).slice(-2)});
- if(!o.title)o.title="부자재 변경";if(!o.from)o.from=dkey(Date.now());o.until=dkey(Date.parse(o.from)+30*864e5);return o}
-function mcOn(c,d){d=d||dkey(Date.now());return c.on!==false&&(!c.from||c.from<=d)&&(!c.until||d<=c.until)}
+ if(!o.title)o.title="부자재 변경";if(!o.from)o.from=dkey(Date.now());return o}
+function mcOn(c,d){d=d||dkey(Date.now());return c.on!==false&&(!c.from||c.from<=d)}
 function mcMatch(item,it){var n=mcN(item),ks=String(it.keys||"").split(/[,，]/).map(function(x){return x.trim()}).filter(Boolean);
  return!!n&&ks.length>0&&ks.every(function(k){return k.split("/").some(function(a){a=mcN(a);return a&&n.indexOf(a)>=0})})}
 function mcMs(it){return Array.isArray(it.ms)?it.ms:[]}
@@ -2930,7 +2932,7 @@ async function mcAddFiles(files){var o=MCED;if(!o)return;mcRead();o.imgs=o.imgs|
  mcFormPaint();if(bad&&$("mcsm"))$("mcsm").textContent="사진 "+bad+"장을 읽지 못했습니다."}
 function mcPasteImgs(ev){var it=ev.clipboardData&&ev.clipboardData.items,fs=[];if(!it)return false;for(var i=0;i<it.length;i++){if(it[i].kind==="file"&&/^image\//.test(it[i].type)){var f=it[i].getAsFile();if(f)fs.push(f)}}
  if(!fs.length)return false;if(!ev.clipboardData.getData("text/plain"))ev.preventDefault();if(!MCED){MCED=mcParse($("mcraw")?$("mcraw").value:"");if(!MCED.items.length)MCED.items.push({mat:"",name:"",ml:"",keys:""});mcFormPaint()}mcAddFiles(fs);return true}
-function mcRead(){var o=MCED;if(!o||!$("mcti"))return;o.title=$("mcti").value;o.change=$("mcch").value;o.from=$("mcfr").value;o.until=$("mcun").value}
+function mcRead(){var o=MCED;if(!o||!$("mcti"))return;o.title=$("mcti").value;o.change=$("mcch").value;o.from=$("mcfr").value}
 /* 호기 화면 위쪽 알림 + 전체 현황 카드 한 줄 */
 function mcAlertPaint(){
  for(var i=0;i<6;i++){var he=$("hmat"+i);if(!he)continue;var ns=mcNow(i),t="",cl="";if(ns.length){var all=ns.every(function(x){return(x.c.acks||{})[x.k]});t=all?"✓ 부자재 변경 제품 · 확인함":"⚠ 부자재 변경 제품 · 확인 필요";cl=all?"mcok":"mcbad"}else if(mcPrepNow(i).length){t="📋 생산 준비 제품 · 부자재 변경 대상";cl="mcbad"}
@@ -3010,13 +3012,13 @@ function mcLive(){mcAlertPaint();if($("mclist"))mcListPaint()}
 /* ---- 부자재 변경 화면 ---- */
 function mcPage(){return'<div class="card"><h2>부자재 변경 안내</h2><div class="note" style="margin:0 0 8px">회사 메신저로 온 「부자재 변경입고 안내」를 아래 칸에 그대로 붙여넣고 [자동 정리]를 누르세요. 제품·용량·변경내용이 나뉘어 들어갑니다. 제품마다 생산할 호기를 골라 두고 저장하면, 그 호기에서 해당 제품 생산을 시작할 때 호기 화면과 전체 현황 카드에 알림이 뜹니다. 현장에서 [확인함]을 누르면 누가 언제 확인했는지 남습니다. 메신저로 온 사진은 저장해서 [사진 첨부]로 고르거나, 복사해서 아래 칸에 Ctrl+V로 붙여넣으면 됩니다.</div>'
  +(RRO?'<div class="note mcwarn">보기 전용 화면이라 등록할 수 없습니다.</div>':'<textarea id="mcraw" rows="8" style="width:100%;font:13px/1.5 inherit;padding:8px" placeholder="[부자재 변경입고 안내]&#10;&#10;1. 테트라팩(SL) - 연세두유 ○○○ 190mL&#10;2. …&#10;&#10;변경내용 : 원재료 및 칼로리 변경 등"></textarea><div class="bar" style="margin:8px 0 0;align-items:center"><button class="pri" id="mcgo">자동 정리</button><button id="mcnew">직접 입력</button><span class="note" id="mcmsg"></span></div><div id="mcform"></div>')
- +'</div><div class="card" style="margin-top:12px"><h2>알림 중인 변경</h2><div id="mclist"></div></div><div class="card" style="margin-top:12px"><details><summary style="cursor:pointer;font-weight:700">지난 변경 (팩 변경 완료 · 알림 끝남)</summary><div id="mcold"></div></details></div>'}
+ +'</div><div class="card" style="margin-top:12px"><h2>알림 중인 변경</h2><div id="mclist"></div></div><div class="card" style="margin-top:12px"><details><summary style="cursor:pointer;font-weight:700">지난 변경 (팩 변경 완료 · 알림 끔)</summary><div id="mcold"></div></details></div>'}
 function mcWire(){var g=$("mcgo");if(g){$("mcraw").addEventListener("paste",mcPasteImgs);g.onclick=function(){var t=$("mcraw").value;if(!t.trim()){$("mcmsg").textContent="메신저 내용을 붙여넣어 주세요.";return}var keep=MCED&&!MCED._id&&MCED.imgs;MCED=mcParse(t);if(keep)MCED.imgs=keep;$("mcmsg").textContent=MCED.items.length?"제품 "+MCED.items.length+"개를 찾았습니다. 아래 내용을 확인하고 저장하세요.":"제품 줄을 찾지 못했습니다. 아래에 직접 적어 주세요.";if(!MCED.items.length)MCED.items.push({mat:"",name:"",ml:"",keys:""});mcFormPaint()};
   $("mcnew").onclick=function(){MCED=mcParse("");MCED.items.push({mat:"",name:"",ml:"",keys:""});$("mcmsg").textContent="";mcFormPaint()}}
  mcFormPaint();mcListPaint()}
 function mcRecentTxt(it){var r=mcRecent(it);return r.length?'<span class="mcok">최근 생산 기록과 맞음:</span> '+esc(r.slice(0,3).join(", "))+(r.length>3?" 외 "+(r.length-3)+"개":""):'<span class="mcwarn">최근 1년 생산 기록에서 맞는 제품이 없습니다. 포털에 적는 제품명에 맞게 낱말을 고쳐 주세요.</span>'}
 function mcFormPaint(){var f=$("mcform");if(!f)return;if(!MCED){f.innerHTML="";return}var o=MCED;
- f.innerHTML='<div class="mcbox"><div class="bar" style="margin:0 0 8px;align-items:flex-end;flex-wrap:wrap"><label>제목<input id="mcti" value="'+esc(o.title)+'" maxlength="60" style="width:220px"></label><label>변경내용<input id="mcch" value="'+esc(o.change)+'" maxlength="200" style="width:260px"></label><label>알림 시작<input type="date" id="mcfr" value="'+esc(o.from)+'"></label><label>알림 끝<input type="date" id="mcun" value="'+esc(o.until)+'"></label></div>'
+ f.innerHTML='<div class="mcbox"><div class="bar" style="margin:0 0 8px;align-items:flex-end;flex-wrap:wrap"><label>제목<input id="mcti" value="'+esc(o.title)+'" maxlength="60" style="width:220px"></label><label>변경내용<input id="mcch" value="'+esc(o.change)+'" maxlength="200" style="width:260px"></label><label>알림 시작<input type="date" id="mcfr" value="'+esc(o.from)+'"></label><span class="note" style="margin:0 0 8px">끝나는 날은 없습니다. 모든 호기에서 [팩 변경 완료]를 누를 때까지 계속 알립니다.</span></div>'
  +'<div class="note">알림 낱말: 쉼표로 나눈 낱말이 <b>모두</b> 제품명에 들어 있으면 같은 제품으로 봅니다 (띄어쓰기·&amp; 무시). 「아몬드/아」처럼 / 로 적으면 둘 중 하나만 있어도 됩니다. 호기를 고르면 그 호기에서만 알림이 뜨고, 하나도 안 고르면 전 호기에서 뜹니다.</div>'
  +'<div class="mcsc"><table class="mct"><tr><th style="width:27%">호기</th><th>제품</th><th style="width:8%">용량(mL)</th><th style="width:20%">알림 낱말</th><th style="width:1%"></th></tr>'
  +o.items.map(function(it,j){return'<tr><td>'+MC.map(function(n,i){return'<label class="mcchip"><input type="checkbox" data-mcm="'+j+'" value="'+i+'"'+(mcMs(it).indexOf(i)>=0?' checked':'')+'>'+n+'</label>'}).join("")+'</td><td><input data-mcf="name" data-j="'+j+'" value="'+esc(it.name)+'"></td><td><input data-mcf="ml" data-j="'+j+'" value="'+esc(it.ml)+'"></td><td><input data-mcf="keys" data-j="'+j+'" value="'+esc(it.keys)+'"></td><td><button type="button" data-mcdel="'+j+'" title="이 줄 빼기">✕</button></td></tr><tr><td></td><td colspan="4" class="note" id="mcr'+j+'">'+mcRecentTxt(it)+'</td></tr>'}).join("")
@@ -3034,24 +3036,24 @@ function mcFormPaint(){var f=$("mcform");if(!f)return;if(!MCED){f.innerHTML="";r
   if(t.id==="mcadd"){mcRead();var lt=o.items[o.items.length-1];o.items.push({mat:lt?lt.mat:"",ms:lt?mcMs(lt).slice():[],name:"",ml:"",keys:""});mcFormPaint();return}
   if(t.id==="mccx"){(o.imgs||[]).forEach(function(x){if(x.nw)delete MCIMG[x.id]});MCED=null;mcFormPaint();return}
   if(t.id==="mcsv"){mcRead();var its=o.items.filter(function(x){return x.name.trim()});var m=$("mcsm");if(!its.length){m.textContent="제품을 하나 이상 적어 주세요.";return}
-   if(its.some(function(x){return!String(x.keys).trim()})){m.textContent="알림 낱말이 빈 제품이 있습니다.";return}if(o.until&&o.from&&o.until<o.from){m.textContent="알림 끝 날짜가 시작보다 앞입니다.";return}
-   var id=o._id||("mat_"+Date.now()),old=MATC.filter(function(x){return x._id===id})[0],doc={kind:"mat",date:old&&old.date||dkey(Date.now()),title:o.title.trim()||"부자재 변경",change:o.change.trim(),from:o.from,until:o.until,items:its.map(function(x,q){return{k:x.k||("k"+Date.now().toString(36)+q),mat:String(x.mat||"").trim(),ms:mcMs(x).slice().sort(),name:x.name.trim(),ml:String(x.ml).trim(),keys:String(x.keys).trim()}}),raw:o.raw||"",imgs:(o.imgs||[]).map(function(x){return{id:x.id,w:x.w,h:x.h}}),on:old?old.on!==false:true,acks:old&&old.acks||{},done:old&&old.done||{},ts:Date.now()};
+   if(its.some(function(x){return!String(x.keys).trim()})){m.textContent="알림 낱말이 빈 제품이 있습니다.";return}
+   var id=o._id||("mat_"+Date.now()),old=MATC.filter(function(x){return x._id===id})[0],doc={kind:"mat",date:old&&old.date||dkey(Date.now()),title:o.title.trim()||"부자재 변경",change:o.change.trim(),from:o.from,until:"",items:its.map(function(x,q){return{k:x.k||("k"+Date.now().toString(36)+q),mat:String(x.mat||"").trim(),ms:mcMs(x).slice().sort(),name:x.name.trim(),ml:String(x.ml).trim(),keys:String(x.keys).trim()}}),raw:o.raw||"",imgs:(o.imgs||[]).map(function(x){return{id:x.id,w:x.w,h:x.h}}),on:old?old.on!==false:true,acks:old&&old.acks||{},done:old&&old.done||{},ts:Date.now()};
    t.disabled=true;
    var nw=(o.imgs||[]).filter(function(x){return x.nw});for(var q=0;q<nw.length;q++){m.textContent="사진 저장 중… ("+(q+1)+"/"+nw.length+")";try{await RDB.doc("mat_imgs/"+nw[q].id).set({mat:id,data:MCIMG[nw[q].id],w:nw[q].w,h:nw[q].h,ts:Date.now()});delete nw[q].nw}catch(e){t.disabled=false;m.textContent=window.__GH?"사진을 저장하지 못했습니다. Firebase 규칙에 mat_imgs 를 추가했는지 확인하세요.":"사진을 저장하지 못했습니다.";return}}
    var gone=old?(old.imgs||[]).filter(function(x){return!doc.imgs.some(function(y){return y.id===x.id})}):[];
    try{await RDB.doc("crew/"+id).set(doc);gone.forEach(function(x){try{Promise.resolve(RDB.doc("mat_imgs/"+x.id).delete()).catch(function(){})}catch(e){}});MCED=null;if($("mcraw"))$("mcraw").value="";$("mcmsg").textContent="저장했습니다. 해당 제품 생산이 시작되면 알림이 뜹니다.";mcFormPaint()}catch(e){t.disabled=false;m.textContent="저장하지 못했습니다. 쓰기 권한을 확인하세요."}}};
- function mcRead(){o.title=$("mcti").value;o.change=$("mcch").value;o.from=$("mcfr").value;o.until=$("mcun").value}
- ["mcti","mcch","mcfr","mcun"].forEach(function(x){$(x).onchange=mcRead})}
+ function mcRead(){o.title=$("mcti").value;o.change=$("mcch").value;o.from=$("mcfr").value}
+ ["mcti","mcch","mcfr"].forEach(function(x){$(x).onchange=mcRead})}
 function mcCard(c){var td=dkey(Date.now()),acks=Object.keys(c.acks||{}).map(function(k){return c.acks[k]}).sort(function(a,b){return b.at-a.at});
  var live=[];MC.forEach(function(n,i){mcNow(i).forEach(function(x){if(x.c._id===c._id)live.push({i:i,a:(c.acks||{})[x.k]})})});
- var st=mcAllDone(c)?'<span class="mcok">팩 변경 완료</span>':c.on===false?'<span class="mcwarn">알림 끔</span>':c.from&&td<c.from?'<span class="mcwarn">'+esc(c.from)+'부터 알림</span>':c.until&&td>c.until?'<span class="note">알림 끝남</span>':'<span class="mcok">알림 중</span>';
- return'<div class="mcbox"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>'+esc(c.title)+'</b> · '+st+'<div class="note">알림 '+esc(c.from||"-")+' ~ '+esc(c.until||"끝낼 때까지")+' · 등록 '+esc(c.date||"")+'</div></div>'
+ var st=mcAllDone(c)?'<span class="mcok">팩 변경 완료</span>':c.on===false?'<span class="mcwarn">알림 끔</span>':c.from&&td<c.from?'<span class="mcwarn">'+esc(c.from)+'부터 알림</span>':'<span class="mcok">알림 중</span>';
+ return'<div class="mcbox"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>'+esc(c.title)+'</b> · '+st+'<div class="note">알림 '+esc(c.from||"-")+'부터 변경 완료까지 · 등록 '+esc(c.date||"")+'</div></div>'
  +(RRO?'':'<div class="bar" style="margin:0"><button data-mced="'+esc(c._id)+'">수정</button><button data-mcon="'+esc(c._id)+'">'+(c.on===false?'알림 켜기':'알림 끄기')+'</button><button data-mcrm="'+esc(c._id)+'">삭제</button></div>')+'</div>'
  +(c.change?'<div style="margin-top:4px">변경내용: '+esc(c.change)+'</div>':'')+mcImgBtn(c)
  +(live.length?'<div style="margin-top:4px">'+live.map(function(x){return'<span class="'+(x.a?'mcok':'mcbad')+'">'+MC[x.i]+'호기 지금 생산 중 · '+(x.a?'확인함('+esc(x.a.by)+')':'확인 필요')+'</span>'}).join(" &nbsp; ")+'</div>':'')
  +'<div class="mcsc"><table class="mct"><tr><th style="width:11%">호기</th><th>제품</th><th style="width:16%">알림 낱말</th><th style="width:22%">맞는 생산 기록 (최근 1년)</th><th style="width:22%">팩 변경</th></tr>'+(c.items||[]).map(function(it,j){var r=mcRecent(it);return'<tr><td>'+esc(mcMsTxt(it))+'</td><td>'+esc(it.name)+'</td><td>'+esc(it.keys)+'</td><td>'+(r.length?esc(r.slice(0,3).join(", "))+(r.length>3?" 외 "+(r.length-3)+"개":""):'<span class="mcwarn">없음</span>')+'</td><td>'+mcSlots(it).map(function(s){var k=mcIK(it,j)+"|"+s,d=(c.done||{})[k],lb=s==="*"?"":MC[s]+"호기 ";return d?'<div><span class="mcok">'+lb+'✓ 완료</span> <span class="note">'+esc(d.by)+' '+mcT(d.at)+'</span>'+(RRO?'':' <button type="button" data-mcundo="'+esc(c._id)+'" data-mck="'+esc(k)+'" style="padding:0 6px;min-height:0;font-size:12px">취소</button>')+'</div>':(RRO?'<div class="mcwarn">'+lb+'변경 전</div>':'<div><button type="button" data-mcdn="'+esc(c._id)+'" data-mck="'+esc(k)+'" style="margin:1px 0">'+lb+'변경 완료</button></div>')}).join("")+'</td></tr>'}).join("")+'</table></div>'
  +(acks.length?'<div class="note" style="margin-top:6px">확인 기록: '+acks.map(function(a){return(MC[a.mi]||"?")+'호기 '+esc(a.item||"")+' · '+esc(a.by)+' · '+mcT(a.at)}).join(" / ")+'</div>':'<div class="note" style="margin-top:6px">확인 기록 없음</div>')+'</div>'}
-function mcListPaint(){var l=$("mclist"),od=$("mcold");if(!l)return;var td=dkey(Date.now()),s=MATC.slice().sort(function(a,b){return(b.from||"")<(a.from||"")?-1:(b.from||"")>(a.from||"")?1:b.ts-a.ts}),isCur=function(c){return c.on!==false&&!(c.until&&td>c.until)&&!mcAllDone(c)},cur=s.filter(isCur),past=s.filter(function(c){return!isCur(c)});
+function mcListPaint(){var l=$("mclist"),od=$("mcold");if(!l)return;var td=dkey(Date.now()),s=MATC.slice().sort(function(a,b){return(b.from||"")<(a.from||"")?-1:(b.from||"")>(a.from||"")?1:b.ts-a.ts}),isCur=function(c){return c.on!==false&&!mcAllDone(c)},cur=s.filter(isCur),past=s.filter(function(c){return!isCur(c)});
  l.innerHTML=cur.length?cur.map(mcCard).join(""):'<div class="empty">알림 중인 부자재 변경이 없습니다.</div>';if(od)od.innerHTML=past.length?past.map(mcCard).join(""):'<div class="empty">지난 변경이 없습니다.</div>';
  [l,od].forEach(function(box){if(!box)return;box.onclick=async function(ev){var t=ev.target,id;
   if((id=t.getAttribute("data-mced"))){var c=MATC.filter(function(x){return x._id===id})[0];if(!c)return;MCED=JSON.parse(JSON.stringify(mcStrip(c)));MCED._id=id;mcFormPaint();var f=$("mcform");f&&f.scrollIntoView({behavior:"smooth",block:"start"});return}
